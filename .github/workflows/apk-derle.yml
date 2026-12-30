@@ -1,0 +1,55 @@
+name: GameHub APK Derle
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depo dosyalarını çek
+        uses: actions/checkout@v4
+
+      - name: İskelet ZIP dosyasını aç
+        run: |
+          mkdir -p build_src
+          unzip -oq proje_iskeleti.zip -d build_src
+
+      - name: Oyunları APK içine kopyala
+        run: |
+          mkdir -p build_src/app/src/main/assets
+          if [ -d "oyunlar" ]; then
+            cp -rf oyunlar/. build_src/app/src/main/assets/
+            rm -f build_src/app/src/main/assets/README.txt
+          fi
+
+      - name: Özel icon.png varsa uygulama logosu yap
+        run: |
+          if [ -f "icon.png" ]; then
+            python3 build_src/apply_icon.py icon.png build_src
+          fi
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle 8.11.1 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: İmzalı APK derle
+        working-directory: build_src
+        run: gradle assembleRelease --no-daemon
+
+      - name: Hazır APK'yı paketle
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameHub-APK
+          path: build_src/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
