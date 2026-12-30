@@ -1,0 +1,5006 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GM Tycoon V1.1 — Oyun Stüdyosu Simülasyonu</title>
+  <style>
+/* GM Tycoon V1.1 - Sıcak Retro İzometrik Stil (Yatay / Sıfır Kaydırma) */
+:root {
+  --bg-deep: #1e242b;
+  --bg-canvas: #28313b;
+  --panel-bg: #364958;
+  --panel-dark: #25333f;
+  --panel-light: #4a6174;
+  --panel-border: #172028;
+  --panel-highlight: #658096;
+  --cream: #f5efe6;
+  --cream-dim: #cfd8df;
+  --gold: #f4c95d;
+  --gold-dark: #b58927;
+  --green: #69b578;
+  --green-dark: #3f7c4c;
+  --red: #e05a52;
+  --red-dark: #9c332d;
+  --blue: #5da3d9;
+  --purple: #9d7cd8;
+  --amber: #e6a94e;
+  --font-main: 'Trebuchet MS', 'Segoe UI', Tahoma, sans-serif;
+  --font-pixel: 'Courier New', Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--cream);
+  font-family: var(--font-main);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Portrait Warning Overlay (Dismissable, encourages landscape) */
+#rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(18, 24, 31, 0.94);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#rotate-overlay.show { display: flex; }
+.rotate-box {
+  max-width: 340px;
+  text-align: center;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Canvas Area */
+#gameCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  image-rendering: pixelated;
+}
+#gameCanvas.grabbing { cursor: grabbing; }
+#gameCanvas.build-cursor { cursor: crosshair; }
+
+/* Retro Bevel Utility */
+.retro-box {
+  background: var(--panel-bg);
+  border: 2px solid var(--panel-border);
+  box-shadow:
+    inset 2px 2px 0 var(--panel-highlight),
+    inset -2px -2px 0 var(--panel-dark),
+    0 4px 0 rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+}
+
+.retro-btn {
+  background: linear-gradient(180deg, #526c82 0%, #3a4f61 100%);
+  color: var(--cream);
+  border: 2px solid var(--panel-border);
+  box-shadow:
+    inset 1px 1px 0 #7997b0,
+    inset -1px -2px 0 #23313d,
+    0 2px 0 rgba(0, 0, 0, 0.4);
+  border-radius: 5px;
+  padding: 5px 10px;
+  font-family: var(--font-main);
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.06s ease, filter 0.1s ease;
+  white-space: nowrap;
+}
+.retro-btn:hover { filter: brightness(1.1); }
+.retro-btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 1px 1px 0 #23313d;
+}
+.retro-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.retro-btn.primary {
+  background: linear-gradient(180deg, #6dbb7c 0%, #458953 100%);
+  box-shadow: inset 1px 1px 0 #9ae0a7, inset -1px -2px 0 #2b5934, 0 2px 0 rgba(0,0,0,0.4);
+}
+.retro-btn.gold {
+  background: linear-gradient(180deg, #f5cf6b 0%, #c6922c 100%);
+  color: #1f1708;
+  box-shadow: inset 1px 1px 0 #ffe9a8, inset -1px -2px 0 #8a6217, 0 2px 0 rgba(0,0,0,0.4);
+}
+.retro-btn.danger {
+  background: linear-gradient(180deg, #e66b63 0%, #ad3c35 100%);
+  box-shadow: inset 1px 1px 0 #ff9c96, inset -1px -2px 0 #6e1f1a, 0 2px 0 rgba(0,0,0,0.4);
+}
+.retro-btn.active {
+  background: linear-gradient(180deg, #f4c95d 0%, #c9962b 100%);
+  color: #1d1404;
+  box-shadow: inset 1px 1px 0 #fff0b8, inset -1px -2px 0 #7a5712;
+}
+.retro-btn.sm {
+  padding: 3px 7px;
+  font-size: 11px;
+}
+
+/* Top HUD */
+#top-hud {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+#top-hud > * { pointer-events: auto; }
+
+.studio-badge {
+  background: linear-gradient(180deg, #4b6d8a 0%, #2a3e50 100%);
+  border: 2px solid #16202a;
+  box-shadow: inset 2px 2px 0 #79a3c7, 0 3px 0 rgba(0,0,0,0.45);
+  border-radius: 7px;
+  padding: 3px 9px 3px 5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.studio-badge:hover { filter: brightness(1.08); }
+.studio-logo-slot {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.studio-logo-slot svg { width: 100%; height: 100%; display: block; }
+.studio-badge-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  max-width: 135px;
+}
+.studio-badge-name {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #172028;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-badge-sub {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.8px;
+}
+
+.hud-center {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.hud-stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--panel-dark);
+  border: 1px solid #162028;
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hud-stat .val-cash { color: #8be29a; }
+.hud-stat .val-cash.negative { color: #ff8078; }
+.hud-stat .val-net { font-size: 10px; color: var(--cream-dim); font-weight: 600; }
+.hud-stat .val-fans { color: #8bc8ff; }
+.hud-stat .val-date { color: var(--gold); font-family: var(--font-pixel); }
+
+.speed-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.speed-btn {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  font-size: 11px;
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 14px;
+}
+
+/* Build Mode Banner */
+#build-banner {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 5px 11px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  max-width: 92vw;
+  background: rgba(37, 51, 63, 0.96);
+}
+#build-banner.show { display: flex; }
+#build-banner .build-hint {
+  font-size: 12px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* Zoom Controls (Left Edge) */
+#zoom-controls {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#zoom-controls .retro-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 15px;
+}
+
+/* Toast Notifications */
+#toast-stack {
+  position: absolute;
+  top: 52px;
+  right: 8px;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+  max-width: 270px;
+}
+.toast-item {
+  background: rgba(34, 47, 58, 0.94);
+  border: 2px solid var(--panel-border);
+  border-left: 4px solid var(--gold);
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 11px;
+  color: var(--cream);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+  animation: toastIn 0.2s ease;
+}
+.toast-item.good { border-left-color: var(--green); }
+.toast-item.bad { border-left-color: var(--red); }
+.toast-item.info { border-left-color: var(--blue); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Active Project Card (Bottom Right) */
+#project-card {
+  position: absolute;
+  right: 8px;
+  bottom: 58px;
+  z-index: 20;
+  width: 225px;
+  padding: 8px 10px;
+  background: rgba(37, 51, 63, 0.95);
+  display: none;
+}
+#project-card.show { display: block; }
+.proj-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 5px;
+  margin-bottom: 3px;
+}
+.proj-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--gold);
+  font-weight: 800;
+}
+.proj-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.15;
+}
+.proj-sub {
+  font-size: 10px;
+  color: var(--cream-dim);
+  margin-bottom: 5px;
+}
+.progress-wrap {
+  position: relative;
+  height: 14px;
+  background: #18222a;
+  border: 1px solid #0e1419;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e59a38 0%, #f6cf65 100%);
+  transition: width 0.15s linear;
+}
+.progress-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 1px 1px 1px #000;
+  font-family: var(--font-pixel);
+}
+.stat-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  margin-bottom: 2px;
+  gap: 5px;
+}
+.stat-mini-row span:first-child { color: var(--cream-dim); width: 54px; }
+.stat-mini-bar {
+  flex: 1;
+  height: 6px;
+  background: #172028;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.stat-mini-fill { height: 100%; }
+.stat-mini-val {
+  width: 26px;
+  text-align: right;
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 10px;
+}
+.proj-actions {
+  margin-top: 6px;
+  display: flex;
+  gap: 5px;
+}
+.proj-actions .retro-btn { flex: 1; font-size: 11px; padding: 4px 6px; }
+
+/* Active Sales Ticker (Bottom Left) */
+#sales-card {
+  position: absolute;
+  left: 8px;
+  bottom: 58px;
+  z-index: 19;
+  width: 195px;
+  padding: 7px 9px;
+  background: rgba(37, 51, 63, 0.93);
+  display: none;
+}
+#sales-card.show { display: block; }
+.sales-title {
+  font-size: 9px;
+  color: var(--green);
+  font-weight: 800;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.sales-row {
+  font-size: 11px;
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  border-bottom: 1px dashed rgba(255,255,255,0.1);
+}
+.sales-row:last-child { border-bottom: none; }
+
+/* Bottom Action Dock */
+#bottom-dock {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  max-width: 98vw;
+}
+.dock-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  gap: 5px;
+}
+
+/* =========================================================
+   LANDSCAPE ZERO-SCROLL MODAL SYSTEM
+   ========================================================= */
+#modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(12, 18, 24, 0.76);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+}
+#modal-backdrop.open { display: flex; }
+
+#modal-box {
+  width: min(94vw, 900px);
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: var(--panel-dark);
+  border-bottom: 2px solid var(--panel-border);
+  flex-shrink: 0;
+}
+.modal-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.modal-header-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.modal-header-tabs .retro-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+/* ZERO VERTICAL SCROLL BODY */
+.modal-body {
+  padding: 10px 12px;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.modal-footer {
+  padding: 7px 12px;
+  background: var(--panel-dark);
+  border-top: 2px solid var(--panel-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.footer-left, .footer-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  font-family: var(--font-pixel);
+}
+
+/* Landscape Multi-Column Layouts */
+.split-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+}
+.split-2-wide-left {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+}
+.split-2-wide-right {
+  display: grid;
+  grid-template-columns: 0.82fr 1.18fr;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+}
+.split-3 {
+  display: grid;
+  grid-template-columns: 1.02fr 1.16fr 0.96fr;
+  gap: 10px;
+  align-items: stretch;
+  width: 100%;
+}
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  width: 100%;
+}
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+/* Cards */
+.info-card {
+  background: var(--panel-dark);
+  border: 2px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.info-card.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.card-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.card-desc {
+  font-size: 11px;
+  color: var(--cream-dim);
+  line-height: 1.28;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  background: #445c70;
+  color: #fff;
+  white-space: nowrap;
+}
+.badge.green { background: var(--green-dark); color: #d8ffdf; }
+.badge.gold { background: var(--gold-dark); color: #fff6d6; }
+.badge.red { background: var(--red-dark); color: #ffd9d6; }
+.badge.purple { background: #5a4187; color: #ece0ff; }
+.badge.blue { background: #2c628c; color: #d9f0ff; }
+
+/* Logo Picker Cards */
+.logo-option {
+  background: #1b252e;
+  border: 2px solid #10171d;
+  border-radius: 6px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.12s ease;
+}
+.logo-option:hover { border-color: #7d9ab3; }
+.logo-option.selected {
+  border-color: var(--gold);
+  background: #283847;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.logo-option .logo-svg {
+  width: 44px;
+  height: 44px;
+}
+.logo-option .logo-svg svg { width: 100%; height: 100%; display: block; }
+.logo-option .logo-name {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--cream);
+  text-align: center;
+  line-height: 1.1;
+}
+
+.studio-preview-banner {
+  background: linear-gradient(135deg, #2b3f52 0%, #1c2834 100%);
+  border: 2px solid var(--gold);
+  border-radius: 7px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.studio-preview-logo {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.studio-preview-logo svg { width: 100%; height: 100%; display: block; }
+
+/* Form Elements (Compact Horizontal) */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.form-group label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.retro-input, .retro-select {
+  background: #1a242c;
+  color: var(--cream);
+  border: 2px solid #10171d;
+  border-radius: 4px;
+  padding: 5px 7px;
+  font-size: 12px;
+  font-family: var(--font-main);
+  outline: none;
+  width: 100%;
+  min-width: 0;
+}
+.retro-input:focus, .retro-select:focus {
+  border-color: var(--gold);
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #1b2630;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #131c24;
+}
+.slider-row label {
+  width: 82px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cream);
+  white-space: nowrap;
+}
+.slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--gold);
+  cursor: pointer;
+  height: 14px;
+}
+.slider-val {
+  width: 34px;
+  text-align: right;
+  font-family: var(--font-pixel);
+  font-weight: 800;
+  font-size: 11px;
+  color: var(--gold);
+}
+
+/* Tables (Compact No-Scroll) */
+.retro-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.retro-table th {
+  text-align: left;
+  padding: 4px 7px;
+  background: #1c2730;
+  color: var(--gold);
+  border-bottom: 2px solid var(--panel-border);
+  white-space: nowrap;
+}
+.retro-table td {
+  padding: 4px 7px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+.retro-table tr:nth-child(even) td {
+  background: rgba(0,0,0,0.12);
+}
+
+/* Review Score Boxes */
+.review-box {
+  background: var(--panel-dark);
+  border: 2px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.review-score {
+  font-family: var(--font-pixel);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--gold);
+}
+.review-score.high { color: #7ee390; }
+.review-score.mid { color: #f4c95d; }
+.review-score.low { color: #f0766e; }
+
+.big-score-banner {
+  text-align: center;
+  padding: 10px;
+  background: #1c2731;
+  border: 2px solid var(--gold);
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tech-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #1a242c;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  color: var(--cream);
+  cursor: pointer;
+  border: 1px solid #304252;
+}
+
+.status-strip {
+  background: #1c2731;
+  border: 1px solid var(--amber);
+  border-radius: 5px;
+  padding: 4px 9px;
+  font-size: 11px;
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* =========================================================
+   COMPACT LANDSCAPE PHONE MODE (e.g. 740x360 to 930x430)
+   ========================================================= */
+@media (max-height: 520px) {
+  #top-hud { top: 4px; left: 6px; right: 6px; }
+  .studio-badge { padding: 2px 7px 2px 4px; gap: 5px; }
+  .studio-logo-slot { width: 24px; height: 24px; }
+  .studio-badge-name { font-size: 11px; max-width: 105px; }
+  .studio-badge-sub { font-size: 8px; }
+  .hud-center { padding: 3px 6px; gap: 4px; }
+  .hud-stat { padding: 2px 5px; font-size: 11px; }
+  .hud-stat .val-net { display: none; }
+  .speed-btn { width: 24px; height: 22px; font-size: 10px; }
+  .icon-btn { width: 26px; height: 26px; font-size: 12px; }
+  #bottom-dock { bottom: 4px; padding: 3px 5px; gap: 4px; }
+  .dock-btn { padding: 4px 8px; font-size: 11px; }
+  #zoom-controls { left: 5px; }
+  #zoom-controls .retro-btn { width: 26px; height: 26px; font-size: 13px; }
+  #project-card { width: 188px; bottom: 44px; right: 6px; padding: 6px 8px; }
+  #sales-card { width: 168px; bottom: 44px; left: 6px; padding: 5px 7px; }
+  #build-banner { top: 40px; padding: 3px 9px; }
+  #toast-stack { top: 42px; max-width: 220px; }
+
+  /* Ultra-compact modal sizing so ZERO scroll on 360px height */
+  #modal-backdrop { padding: 4px 8px; }
+  #modal-box { width: min(97vw, 880px); max-height: 96vh; }
+  .modal-header { padding: 5px 9px; }
+  .modal-title { font-size: 12.5px; }
+  .modal-header-tabs .retro-btn { padding: 3px 6px; font-size: 10px; }
+  .modal-body { padding: 6px 9px; gap: 5px; }
+  .modal-footer { padding: 5px 9px; }
+  .info-card { padding: 5px 6px; gap: 3px; }
+  .card-title { font-size: 11px; }
+  .card-desc { font-size: 10px; line-height: 1.2; }
+  .form-group { gap: 2px; }
+  .form-group label { font-size: 10px; }
+  .retro-input, .retro-select { padding: 3px 5px; font-size: 11px; }
+  .slider-row { padding: 2px 6px; gap: 5px; }
+  .slider-row label { width: 70px; font-size: 10px; }
+  .slider-val { font-size: 10px; width: 30px; }
+  .retro-btn { padding: 4px 8px; font-size: 11px; }
+  .logo-option { padding: 4px 3px; gap: 2px; }
+  .logo-option .logo-svg { width: 34px; height: 34px; }
+  .logo-option .logo-name { font-size: 9px; }
+  .studio-preview-banner { padding: 5px 8px; gap: 8px; }
+  .studio-preview-logo { width: 36px; height: 36px; }
+  .retro-table { font-size: 10px; }
+  .retro-table th, .retro-table td { padding: 3px 5px; }
+  .review-box { padding: 5px 7px; }
+  .review-score { font-size: 16px; }
+  .big-score-banner { padding: 7px; gap: 3px; }
+  .split-2, .split-2-wide-left, .split-2-wide-right, .split-3 { gap: 7px; }
+  .grid-4, .grid-3, .grid-2 { gap: 5px; }
+}
+
+/* Extra compact safety for narrow landscape viewports & engine module chips */
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px;
+}
+.tech-chip {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  padding: 2px 5px;
+}
+@media (max-width: 760px) {
+  .modal-header { gap: 5px; padding: 4px 7px; }
+  .modal-title { font-size: 11.5px; }
+  .modal-header-tabs { gap: 3px; }
+  .modal-header-tabs .retro-btn { padding: 3px 5px; font-size: 9.5px; }
+  .studio-badge-text { max-width: 85px; }
+}
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 2D İzometrik Ofis Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Dikey Ekran Uyarısı (Yatay oynanış için) -->
+    <div id="rotate-overlay">
+      <div class="retro-box rotate-box">
+        <div style="font-size:34px;">📱↻</div>
+        <div style="font-size:15px;font-weight:800;color:var(--gold);">Yatay (Landscape) Ekran Önerilir</div>
+        <div class="card-desc">GM Tycoon, kaydırmasız yatay ekran için tasarlandı. En rahat deneyim için cihazını yan çevir.</div>
+        <button class="retro-btn primary" onclick="GMT.dismissRotateHint()">Yine de Devam Et</button>
+      </div>
+    </div>
+
+    <!-- Üst Bilgi Barı (HUD) -->
+    <header id="top-hud">
+      <div class="studio-badge" onclick="GMT.UI.openModal('settings')" title="Stüdyo Kimliğini Düzenle">
+        <div id="hud-logo-slot" class="studio-logo-slot"></div>
+        <div class="studio-badge-text">
+          <span id="hud-studio-name" class="studio-badge-name">GM Stüdyo</span>
+          <span id="hud-founder-name" class="studio-badge-sub">Kurucu</span>
+        </div>
+      </div>
+
+      <div class="retro-box hud-center">
+        <div class="hud-stat" title="Nakit ve Aylık Net">
+          <span>💵</span>
+          <span id="hud-cash" class="val-cash">$32.000</span>
+          <span id="hud-net" class="val-net">(+$0/ay)</span>
+        </div>
+        <div class="hud-stat" title="Hayran Sayısı">
+          <span>👥</span>
+          <span id="hud-fans" class="val-fans">120</span>
+        </div>
+        <div class="hud-stat" title="Tarih">
+          <span>📅</span>
+          <span id="hud-date" class="val-date">1980 • A1 H1</span>
+        </div>
+        <div class="speed-controls">
+          <button id="spd-0" class="retro-btn speed-btn" onclick="GMT.UI.setSpeed(0)" title="Duraklat">⏸</button>
+          <button id="spd-1" class="retro-btn speed-btn active" onclick="GMT.UI.setSpeed(1)" title="Normal Hız">1x</button>
+          <button id="spd-2" class="retro-btn speed-btn" onclick="GMT.UI.setSpeed(2)" title="Hızlı">2x</button>
+          <button id="spd-3" class="retro-btn speed-btn" onclick="GMT.UI.setSpeed(3)" title="Çok Hızlı">3x</button>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-mute" class="retro-btn icon-btn" onclick="GMT.UI.toggleMute()" title="Ses Aç/Kapat">🔊</button>
+        <button class="retro-btn icon-btn" onclick="GMT.UI.toggleFullscreen()" title="Tam Ekran">⛶</button>
+        <button class="retro-btn icon-btn" onclick="GMT.UI.openModal('settings')" title="Ayarlar & Kayıt">⚙️</button>
+      </div>
+    </header>
+
+    <!-- İnşa Modu Üst Çubuğu -->
+    <div id="build-banner" class="retro-box">
+      <span id="build-hint-text" class="build-hint">İnşa Modu</span>
+      <button class="retro-btn danger sm" onclick="GMT.UI.setBuildMode(null)">✖ Çık</button>
+    </div>
+
+    <!-- Sol Kamera Yakınlaştırma Kontrolleri -->
+    <div id="zoom-controls">
+      <button class="retro-btn" onclick="GMT.Renderer.setZoom(1.18)" title="Yakınlaş">+</button>
+      <button class="retro-btn" onclick="GMT.Renderer.setZoom(0.84)" title="Uzaklaş">−</button>
+      <button class="retro-btn" onclick="GMT.Renderer.centerCamera()" title="Ofisi Ortala">⌖</button>
+    </div>
+
+    <!-- Sağ Üst Bildirimler -->
+    <div id="toast-stack"></div>
+
+    <!-- Sol Alt Satış Özeti -->
+    <aside id="sales-card" class="retro-box"></aside>
+
+    <!-- Sağ Alt Aktif Proje Kartı -->
+    <aside id="project-card" class="retro-box"></aside>
+
+    <!-- Alt Hızlı Aksiyon Barı -->
+    <nav id="bottom-dock" class="retro-box">
+      <button class="retro-btn dock-btn" onclick="GMT.UI.openModal('build','rooms')">🔨 <span class="btn-txt">İnşa Et</span></button>
+      <button class="retro-btn primary dock-btn" onclick="GMT.UI.openModal('project','game')">➕ <span class="btn-txt">Yeni Proje</span></button>
+      <button class="retro-btn dock-btn" onclick="GMT.UI.openModal('engines')">⚙️ <span class="btn-txt">Motorlar</span></button>
+      <button class="retro-btn dock-btn" onclick="GMT.UI.openModal('staff','team')">👥 <span class="btn-txt">Personel</span></button>
+      <button class="retro-btn dock-btn" onclick="GMT.UI.openModal('market','games')">📊 <span class="btn-txt">Pazar</span></button>
+      <button class="retro-btn dock-btn" onclick="GMT.UI.openModal('finance')">💰 <span class="btn-txt">Finans</span></button>
+    </nav>
+
+    <!-- Merkezi Yatay Sıfır-Kaydırma Modal Penceresi -->
+    <div id="modal-backdrop">
+      <div id="modal-box" class="retro-box">
+        <div class="modal-header">
+          <div id="modal-title" class="modal-title">Başlık</div>
+          <div id="modal-header-tabs" class="modal-header-tabs"></div>
+          <button id="modal-close-btn" class="retro-btn danger sm" onclick="GMT.UI.closeModal()">✖</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-footer" class="modal-footer"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ===== data.js =====
+// GM Tycoon V1.1 - Oyun Verileri, Sabitler ve 5 Özel Stüdyo Logosu
+window.GMT = window.GMT || {};
+
+GMT.DATA = {
+  LOGOS: [
+    {
+      id: 'gamepad',
+      name: 'Piksel Kumanda',
+      desc: 'Klasik konsol ruhunu yansıtan retro kontrolcü amblemi.',
+      svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="56" height="56" rx="10" fill="#2c4966" stroke="#141e28" stroke-width="4"/>
+        <rect x="8" y="8" width="48" height="48" rx="7" fill="none" stroke="#f4c95d" stroke-width="2.5"/>
+        <rect x="14" y="24" width="36" height="18" rx="5" fill="#e8dfd1" stroke="#172028" stroke-width="3"/>
+        <rect x="20" y="31" width="10" height="4" fill="#25333f"/>
+        <rect x="23" y="28" width="4" height="10" fill="#25333f"/>
+        <circle cx="40" cy="34" r="3" fill="#e05a52"/>
+        <circle cx="45" cy="30" r="3" fill="#e05a52"/>
+        <rect x="30" y="16" width="4" height="8" fill="#f4c95d"/>
+      </svg>`
+    },
+    {
+      id: 'sword',
+      name: 'Kılıç & Kalkan',
+      desc: 'Efsanevi RPG ve macera stüdyoları için kahramanlık arması.',
+      svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 6 L54 14 V33 C54 46 44 55 32 59 C20 55 10 46 10 33 V14 Z" fill="#3a5f8a" stroke="#141e28" stroke-width="4"/>
+        <path d="M32 10 L50 17 V33 C50 43 42 51 32 54 C22 51 14 43 14 33 V17 Z" fill="none" stroke="#f4c95d" stroke-width="2.5"/>
+        <polygon points="32,14 36,20 35,40 29,40 28,20" fill="#eef4fa" stroke="#172028" stroke-width="2"/>
+        <rect x="22" y="38" width="20" height="5" rx="2" fill="#f4c95d" stroke="#172028" stroke-width="2"/>
+        <rect x="29.5" y="43" width="5" height="8" fill="#8f563b" stroke="#172028" stroke-width="1.8"/>
+        <circle cx="32" cy="52" r="3" fill="#f4c95d"/>
+      </svg>`
+    },
+    {
+      id: 'rocket',
+      name: 'Yıldız Roketi',
+      desc: 'Yenilikçi bilim kurgu ve yüksek teknoloji oyunları için.',
+      svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="28" fill="#232c45" stroke="#141e28" stroke-width="4"/>
+        <circle cx="32" cy="32" r="24" fill="none" stroke="#6ec6f5" stroke-width="2"/>
+        <circle cx="17" cy="20" r="2" fill="#f4c95d"/>
+        <circle cx="48" cy="18" r="2.2" fill="#f4c95d"/>
+        <circle cx="49" cy="41" r="1.8" fill="#fff"/>
+        <path d="M32 12 C39 19 40 30 39 40 H25 C24 30 25 19 32 12 Z" fill="#f5efe6" stroke="#172028" stroke-width="2.5"/>
+        <path d="M25 33 L18 42 L25 40 Z" fill="#e05a52" stroke="#172028" stroke-width="2"/>
+        <path d="M39 33 L46 42 L39 40 Z" fill="#e05a52" stroke="#172028" stroke-width="2"/>
+        <circle cx="32" cy="26" r="4.5" fill="#5da3d9" stroke="#172028" stroke-width="2"/>
+        <polygon points="28,41 36,41 32,53" fill="#f4c95d"/>
+        <polygon points="30,41 34,41 32,48" fill="#e05a52"/>
+      </svg>`
+    },
+    {
+      id: 'crystal',
+      name: 'Kristal Prizma',
+      desc: 'Parlayan piksel kristaliyle sanat ve yaratıcılık simgesi.',
+      svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="32,4 58,19 58,45 32,60 6,45 6,19" fill="#3b2b59" stroke="#141e28" stroke-width="4"/>
+        <polygon points="32,9 53,21 53,43 32,55 11,43 11,21" fill="none" stroke="#b48ef2" stroke-width="2"/>
+        <polygon points="32,12 46,27 32,52 18,27" fill="#5be3e8" stroke="#172028" stroke-width="2.5"/>
+        <polygon points="32,12 46,27 32,31" fill="#a8fbff"/>
+        <polygon points="32,31 46,27 32,52" fill="#32a8b8"/>
+        <polygon points="32,12 18,27 32,31" fill="#7cf0f5"/>
+      </svg>`
+    },
+    {
+      id: 'crown',
+      name: 'Altın Taç',
+      desc: 'Sektörün zirvesini ve Yılın Oyunu ödüllerini hedefleyenlere.',
+      svg: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="56" height="56" rx="10" fill="#7a2c32" stroke="#141e28" stroke-width="4"/>
+        <rect x="8" y="8" width="48" height="48" rx="7" fill="none" stroke="#f4c95d" stroke-width="2.5"/>
+        <polygon points="13,44 13,22 24,31 32,17 40,31 51,22 51,44" fill="#f4c95d" stroke="#172028" stroke-width="2.8" stroke-linejoin="round"/>
+        <rect x="13" y="44" width="38" height="6" rx="2" fill="#d9a132" stroke="#172028" stroke-width="2.5"/>
+        <circle cx="32" cy="36" r="3.2" fill="#69b578" stroke="#172028" stroke-width="1.5"/>
+        <circle cx="21" cy="38" r="2.4" fill="#5da3d9"/>
+        <circle cx="43" cy="38" r="2.4" fill="#5da3d9"/>
+      </svg>`
+    }
+  ],
+
+  ROOM_TYPES: {
+    dev: {
+      id: 'dev',
+      name: 'Geliştirme Odası',
+      short: 'DEV ROOM',
+      icon: '💻',
+      costPerTile: 550,
+      minW: 3, minH: 3,
+      floorA: '#cfdce8',
+      floorB: '#c2d2e0',
+      wallColor: '#567fa3',
+      wallDark: '#3c5c78',
+      accent: '#5da3d9',
+      desc: 'Oyunların ve kontrat işlerinin kodlandığı ana üretim odası.'
+    },
+    qa: {
+      id: 'qa',
+      name: 'Kalite Kontrol (QA)',
+      short: 'QA & TEST',
+      icon: '🐞',
+      costPerTile: 500,
+      minW: 3, minH: 3,
+      floorA: '#efdcb8',
+      floorB: '#e3cda3',
+      wallColor: '#c98f3a',
+      wallDark: '#966722',
+      accent: '#e6a94e',
+      desc: 'Geliştirme ve cila sırasında hataları (bug) otomatik avlar.'
+    },
+    rd: {
+      id: 'rd',
+      name: 'Ar-Ge Laboratuvarı',
+      short: 'AR-GE LAB',
+      icon: '🔬',
+      costPerTile: 700,
+      minW: 3, minH: 3,
+      floorA: '#dfd4ec',
+      floorB: '#d1c3e2',
+      wallColor: '#8465ad',
+      wallDark: '#5e4482',
+      accent: '#9d7cd8',
+      desc: 'Yeni teknolojiler, oyun boyutları ve motor modülleri araştırır.'
+    },
+    lounge: {
+      id: 'lounge',
+      name: 'Dinlenme Odası',
+      short: 'DİNLENME',
+      icon: '☕',
+      costPerTile: 420,
+      minW: 3, minH: 3,
+      floorA: '#d3e7d1',
+      floorB: '#c0dac0',
+      wallColor: '#5c9967',
+      wallDark: '#3f7048',
+      accent: '#69b578',
+      desc: 'Yorulan çalışanlar burada hızlıca enerji ve moral toplar.'
+    }
+  },
+
+  FURNITURE: {
+    desk: {
+      id: 'desk',
+      name: 'Çalışma Masası',
+      icon: '🖥️',
+      cost: 1200,
+      rooms: ['dev', 'qa', 'rd'],
+      capacity: 1,
+      comfort: 0,
+      speedBonus: 0,
+      restBonus: 0,
+      desc: 'Odaya +1 çalışan kapasitesi kazandırır.'
+    },
+    plant: {
+      id: 'plant',
+      name: 'Saksı Bitkisi',
+      icon: '🪴',
+      cost: 350,
+      rooms: ['dev', 'qa', 'rd', 'lounge'],
+      capacity: 0,
+      comfort: 10,
+      speedBonus: 0.03,
+      restBonus: 0.05,
+      desc: 'Oda konforunu ve verimliliği hafifçe artırır.'
+    },
+    coffee: {
+      id: 'coffee',
+      name: 'Kahve Makinesi',
+      icon: '☕',
+      cost: 1100,
+      rooms: ['lounge', 'dev'],
+      capacity: 0,
+      comfort: 10,
+      speedBonus: 0.06,
+      restBonus: 0.25,
+      desc: 'Enerji yenileme hızını +%25 artırır.'
+    },
+    couch: {
+      id: 'couch',
+      name: 'Rahat Koltuk',
+      icon: '🛋️',
+      cost: 900,
+      rooms: ['lounge'],
+      capacity: 0,
+      comfort: 14,
+      speedBonus: 0,
+      restBonus: 0.30,
+      desc: 'Dinlenme odasında enerji yenilenmesini +%30 hızlandırır.'
+    },
+    arcade: {
+      id: 'arcade',
+      name: 'Atari Makinesi',
+      icon: '🕹️',
+      cost: 2400,
+      rooms: ['lounge'],
+      capacity: 0,
+      comfort: 22,
+      speedBonus: 0,
+      restBonus: 0.45,
+      desc: 'Moral ve dinlenme hızını +%45 artırır.'
+    },
+    server: {
+      id: 'server',
+      name: 'Sunucu Kabini',
+      icon: '🗄️',
+      cost: 2600,
+      rooms: ['rd', 'dev'],
+      capacity: 0,
+      comfort: 0,
+      speedBonus: 0.16,
+      restBonus: 0,
+      desc: 'Ar-Ge ve kodlama üretim hızını +%16 artırır.'
+    },
+    ac: {
+      id: 'ac',
+      name: 'Klima Ünitesi',
+      icon: '❄️',
+      cost: 1600,
+      rooms: ['dev', 'qa', 'rd', 'lounge'],
+      capacity: 0,
+      comfort: 16,
+      speedBonus: 0.10,
+      restBonus: 0.12,
+      desc: 'Odadaki tüm çalışanların verimini +%10 artırır.'
+    }
+  },
+
+  STUDIO_TIERS: [
+    { level: 0, name: 'Başlangıç Garajı', gridSize: 12, cost: 0, rent: 600 },
+    { level: 1, name: 'Orta Ölçekli Ofis', gridSize: 16, cost: 45000, rent: 2200 },
+    { level: 2, name: 'Büyük Stüdyo Katı', gridSize: 20, cost: 135000, rent: 5500 }
+  ],
+
+  GENRES: [
+    { id: 'rpg', name: 'RPG', weights: { gameplay: 35, graphics: 25, sound: 20, tech: 20 }, audience: 'teen' },
+    { id: 'action', name: 'Aksiyon', weights: { gameplay: 30, graphics: 35, sound: 15, tech: 20 }, audience: 'mature' },
+    { id: 'strategy', name: 'Strateji', weights: { gameplay: 40, graphics: 15, sound: 10, tech: 35 }, audience: 'teen' },
+    { id: 'sim', name: 'Simülasyon', weights: { gameplay: 35, graphics: 20, sound: 10, tech: 35 }, audience: 'everyone' },
+    { id: 'racing', name: 'Yarış', weights: { gameplay: 25, graphics: 35, sound: 15, tech: 25 }, audience: 'everyone' },
+    { id: 'puzzle', name: 'Bulmaca', weights: { gameplay: 45, graphics: 15, sound: 20, tech: 20 }, audience: 'everyone' },
+    { id: 'adventure', name: 'Macera', weights: { gameplay: 30, graphics: 30, sound: 25, tech: 15 }, audience: 'everyone' },
+    { id: 'sports', name: 'Spor', weights: { gameplay: 35, graphics: 25, sound: 15, tech: 25 }, audience: 'everyone' }
+  ],
+
+  THEMES: [
+    'Fantezi', 'Bilim Kurgu', 'Ortaçağ', 'Siberpunk',
+    'Zombi', 'Uzay', 'Futbol', 'Tarih',
+    'Korsan', 'Dedektif', 'Korku', 'Askeri',
+    'Şehir Kurma', 'Ejderha', 'Yarış Pisti', 'Doğaüstü'
+  ],
+
+  SYNERGY: {
+    rpg:       { great: ['Fantezi', 'Ortaçağ', 'Ejderha', 'Siberpunk'], good: ['Bilim Kurgu', 'Uzay', 'Doğaüstü', 'Korsan'], bad: ['Futbol', 'Yarış Pisti'] },
+    action:    { great: ['Siberpunk', 'Zombi', 'Askeri', 'Bilim Kurgu'], good: ['Korku', 'Korsan', 'Uzay', 'Doğaüstü'], bad: ['Şehir Kurma', 'Futbol'] },
+    strategy:  { great: ['Tarih', 'Ortaçağ', 'Askeri', 'Uzay'], good: ['Şehir Kurma', 'Fantezi', 'Bilim Kurgu'], bad: ['Yarış Pisti', 'Korku'] },
+    sim:       { great: ['Şehir Kurma', 'Futbol', 'Uzay', 'Tarih'], good: ['Yarış Pisti', 'Bilim Kurgu', 'Ortaçağ'], bad: ['Korku', 'Zombi'] },
+    racing:    { great: ['Yarış Pisti', 'Siberpunk', 'Bilim Kurgu'], good: ['Futbol', 'Uzay', 'Şehir Kurma'], bad: ['Dedektif', 'Ortaçağ', 'Korku'] },
+    puzzle:    { great: ['Dedektif', 'Doğaüstü', 'Fantezi'], good: ['Şehir Kurma', 'Bilim Kurgu', 'Tarih'], bad: ['Askeri', 'Yarış Pisti'] },
+    adventure: { great: ['Korsan', 'Dedektif', 'Fantezi', 'Korku'], good: ['Ortaçağ', 'Doğaüstü', 'Zombi', 'Ejderha'], bad: ['Futbol', 'Yarış Pisti'] },
+    sports:    { great: ['Futbol', 'Yarış Pisti'], good: ['Şehir Kurma', 'Bilim Kurgu'], bad: ['Korku', 'Zombi', 'Ortaçağ'] }
+  },
+
+  AUDIENCES: [
+    { id: 'everyone', name: 'Herkes (E)' },
+    { id: 'teen', name: 'Genç (12+)' },
+    { id: 'mature', name: 'Yetişkin (18+)' }
+  ],
+
+  GAME_SIZES: [
+    { id: 'small', name: 'Küçük (Indie)', cost: 3500, work: 95, price: 18, maxStaffBonus: 3, reqTech: null },
+    { id: 'medium', name: 'Orta Ölçekli', cost: 16000, work: 210, price: 32, maxStaffBonus: 6, reqTech: 'size_medium' },
+    { id: 'large', name: 'Büyük Yapım', cost: 55000, work: 410, price: 48, maxStaffBonus: 10, reqTech: 'size_large' },
+    { id: 'aaa', name: 'AAA Dev Yapım', cost: 150000, work: 720, price: 60, maxStaffBonus: 16, reqTech: 'size_aaa' }
+  ],
+
+  PLATFORMS: [
+    { id: 'pc', name: 'Ev Bilgisayarı (PC)', icon: '🖥️', startYear: 1980, endYear: 2099, license: 0, share: 26, power: 1.0, audience: 'teen' },
+    { id: 'r2600', name: 'RetroBox 2600', icon: '🕹️', startYear: 1980, endYear: 1986, license: 2500, share: 36, power: 0.9, audience: 'everyone' },
+    { id: 'm64', name: 'Mikro64', icon: '⌨️', startYear: 1982, endYear: 1990, license: 4000, share: 38, power: 1.1, audience: 'teen' },
+    { id: 'pnes', name: 'PikselNES', icon: '🎮', startYear: 1984, endYear: 1993, license: 8500, share: 50, power: 1.25, audience: 'everyone' },
+    { id: 'cepboy', name: 'CepBoy', icon: '📱', startYear: 1988, endYear: 1998, license: 7500, share: 44, power: 1.15, audience: 'everyone' },
+    { id: 'sp16', name: 'SüperPiksel 16', icon: '🎮', startYear: 1990, endYear: 1999, license: 15000, share: 54, power: 1.5, audience: 'everyone' },
+    { id: 'pd32', name: 'PlayDisc 32', icon: '💿', startYear: 1994, endYear: 2003, license: 26000, share: 60, power: 1.9, audience: 'mature' },
+    { id: 'u64', name: 'Ultra64', icon: '🕹️', startYear: 1996, endYear: 2003, license: 22000, share: 40, power: 1.85, audience: 'everyone' },
+    { id: 'pd2', name: 'PlayDisc 2', icon: '💿', startYear: 2000, endYear: 2014, license: 42000, share: 68, power: 2.4, audience: 'mature' },
+    { id: 'kutux', name: 'KutuX', icon: '🟢', startYear: 2001, endYear: 2012, license: 38000, share: 45, power: 2.35, audience: 'mature' }
+  ],
+
+  TECHNOLOGIES: [
+    { id: 't_2d_scroll', name: '2D Kaydırmalı Motor', cat: 'graphics', year: 1980, cost: 2500, rp: 35, quality: 8, desc: 'Akıcı 2D kamera hareketi sağlar.' },
+    { id: 't_chiptune', name: '8-Bit Chiptune Ses', cat: 'sound', year: 1980, cost: 2000, rp: 30, quality: 7, desc: 'Akılda kalıcı retro melodi desteği.' },
+    { id: 't_save', name: 'Kayıt (Save) Sistemi', cat: 'gameplay', year: 1980, cost: 3000, rp: 40, quality: 9, desc: 'Uzun soluklu oyunlar için kayıt özelliği.' },
+    { id: 't_ai_basic', name: 'Temel Yapay Zeka', cat: 'tech', year: 1981, cost: 4000, rp: 50, quality: 10, desc: 'Daha akıllı düşman ve NPC davranışları.' },
+    { id: 't_parallax', name: 'Paralaks Arka Plan', cat: 'graphics', year: 1982, cost: 5500, rp: 60, quality: 12, desc: 'Derinlik hissi veren çok katmanlı 2D.' },
+    { id: 't_midi', name: 'MIDI Orkestra Ses', cat: 'sound', year: 1984, cost: 6500, rp: 65, quality: 12, desc: 'Zengin enstrümanlı oyun müzikleri.' },
+    { id: 't_iso', name: 'İzometrik Görünüm', cat: 'graphics', year: 1985, cost: 9000, rp: 80, quality: 15, desc: '3 boyut hissi veren izometrik sahne.' },
+    { id: 't_story', name: 'Dallanan Senaryo', cat: 'gameplay', year: 1986, cost: 8500, rp: 75, quality: 14, desc: 'Oyuncu seçimlerine göre değişen diyaloglar.' },
+    { id: 't_16bit', name: '16-Bit Renk Paleti', cat: 'graphics', year: 1989, cost: 14000, rp: 105, quality: 18, desc: 'Canlı pastel ve piksel gölgelendirme.' },
+    { id: 't_cd_audio', name: 'CD Kalitesi Ses', cat: 'sound', year: 1992, cost: 18000, rp: 120, quality: 18, desc: 'Stüdyo kalitesinde seslendirme ve müzik.' },
+    { id: 't_3d_poly', name: 'Erken 3D Poligon', cat: 'graphics', year: 1994, cost: 28000, rp: 160, quality: 24, desc: 'Gerçek zamanlı 3D poligon motoru.' },
+    { id: 't_physics', name: 'Fizik Motoru', cat: 'tech', year: 1996, cost: 32000, rp: 175, quality: 24, desc: 'Gerçekçi çarpışma ve yerçekimi.' },
+    { id: 't_lan', name: 'Çok Oyunculu (LAN)', cat: 'gameplay', year: 1997, cost: 30000, rp: 170, quality: 22, desc: 'Arkadaşlarla co-op ve rekabetçi modlar.' },
+    { id: 'size_medium', name: 'Orta Boyutlu Proje Lisansı', cat: 'studio', year: 1981, cost: 8000, rp: 70, quality: 0, desc: 'Orta ölçekli oyun geliştirmenin kilidini açar.' },
+    { id: 'size_large', name: 'Büyük Yapım Yönetimi', cat: 'studio', year: 1986, cost: 25000, rp: 140, quality: 0, desc: 'Büyük yapım geliştirme kilidini açar.' },
+    { id: 'size_aaa', name: 'AAA Prodüksiyon Hattı', cat: 'studio', year: 1993, cost: 65000, rp: 240, quality: 0, desc: 'AAA dev yapım geliştirme kilidini açar.' }
+  ],
+
+  PUBLISHERS: [
+    { id: 'self', name: 'Kendi Yayıncılığın', cut: 0, advance: 0, hype: 0, minFans: 0, desc: '%100 kâr senin olur, ekstra reklam yok.' },
+    { id: 'indie_pub', name: 'Piksel Dağıtım', cut: 0.25, advance: 3500, hype: 18, minFans: 0, desc: 'Başlangıç için güvenli yayıncı.' },
+    { id: 'mega_pub', name: 'Anadolu Softworks', cut: 0.35, advance: 12000, hype: 38, minFans: 250, desc: 'Güçlü reklam ağıyla satışları artırır.' },
+    { id: 'global_pub', name: 'Titan Global Games', cut: 0.42, advance: 35000, hype: 65, minFans: 1500, desc: 'Dünya çapında lansman ve yüksek hype.' }
+  ],
+
+  CRITICS: [
+    { name: 'OyunGezer', bias: 'gameplay' },
+    { name: 'PikselMag', bias: 'graphics' },
+    { name: 'RetroKritik', bias: 'sound' },
+    { name: 'MegaOyun', bias: 'tech' }
+  ],
+
+  RIVALS: [
+    { id: 'r1', name: 'Kızıl Piksel', fav: 'rpg', power: 1.0, fans: 420, color: '#e05a52' },
+    { id: 'r2', name: 'NovaSoft', fav: 'action', power: 1.15, fans: 650, color: '#5da3d9' },
+    { id: 'r3', name: 'Anadolu Interactive', fav: 'strategy', power: 1.05, fans: 510, color: '#69b578' },
+    { id: 'r4', name: 'Kuzey Yıldızı', fav: 'adventure', power: 0.95, fans: 380, color: '#9d7cd8' },
+    { id: 'r5', name: 'KiberVadi', fav: 'sim', power: 1.1, fans: 590, color: '#e6a94e' },
+    { id: 'r6', name: 'Altın Kaset', fav: 'racing', power: 1.0, fans: 470, color: '#f4c95d' }
+  ],
+
+  FIRST_NAMES: ['Efe', 'Deniz', 'Mert', 'Zeynep', 'Kerem', 'Elif', 'Can', 'Selin', 'Burak', 'İrem', 'Arda', 'Buse', 'Emre', 'Ayşe', 'Kaan', 'Melis', 'Yusuf', 'Ceren', 'Tuna', 'Sude'],
+  LAST_NAMES: ['Yılmaz', 'Kaya', 'Demir', 'Çelik', 'Şahin', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Koç', 'Kurt', 'Aslan', 'Aksoy', 'Polat', 'Tekin'],
+
+  GAME_NAME_A: ['Kristal', 'Gölge', 'Yıldız', 'Kızıl', 'Demir', 'Siber', 'Altın', 'Efsane', 'Piksel', 'Karanlık', 'Sonsuz', 'Fırtına', 'Zaman', 'Galaksi', 'Kayıp'],
+  GAME_NAME_B: ['Efsanesi', 'Savaşçıları', 'İmparatorluğu', 'Avcısı', 'Yolculuğu', 'Krallığı', 'Fethi', 'Şehri', 'Yarışı', 'Kalesi', 'Kaçışı', 'Macerası', 'Ekosu', 'Mücadelesi', 'Destanı'],
+
+  CONTRACT_TEMPLATES: [
+    { title: 'Muhasebe Yazılımı Modülü', work: 45, reward: 5500, deadlineWeeks: 8, penalty: 1500 },
+    { title: 'Atari Salonu Mini Oyunu', work: 60, reward: 7800, deadlineWeeks: 10, penalty: 2000 },
+    { title: 'Eğitim Amaçlı Bulmaca', work: 50, reward: 6400, deadlineWeeks: 9, penalty: 1600 },
+    { title: 'Konsol Portlama Desteği', work: 85, reward: 12500, deadlineWeeks: 12, penalty: 3200 },
+    { title: 'Ses Sürücüsü Optimizasyonu', work: 70, reward: 9800, deadlineWeeks: 10, penalty: 2500 },
+    { title: 'Grafik Sıkıştırma Aracı', work: 95, reward: 15000, deadlineWeeks: 13, penalty: 4000 }
+  ]
+};
+
+
+// ===== audio.js =====
+// GM Tycoon V1.1 - Retro Chiptune Ses Motoru
+window.GMT = window.GMT || {};
+
+GMT.Audio = (function() {
+  let ctx = null;
+  let muted = false;
+
+  function ensure() {
+    if (muted) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function tone(freq, dur, type = 'square', vol = 0.05, delay = 0) {
+    const c = ensure();
+    if (!c) return;
+    const now = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  return {
+    isMuted: () => muted,
+    toggleMute: () => { muted = !muted; return muted; },
+    click: () => tone(520, 0.05, 'square', 0.035),
+    pop: () => tone(680 + Math.random() * 240, 0.045, 'triangle', 0.025),
+    bugFix: () => { tone(440, 0.05, 'square', 0.03); tone(660, 0.06, 'square', 0.03, 0.045); },
+    build: () => { tone(220, 0.07, 'sawtooth', 0.05); tone(330, 0.08, 'square', 0.04, 0.06); },
+    cash: () => { tone(784, 0.06, 'square', 0.04); tone(1046, 0.12, 'square', 0.04, 0.06); },
+    error: () => { tone(180, 0.12, 'sawtooth', 0.05); tone(140, 0.14, 'sawtooth', 0.04, 0.1); },
+    fanfare: () => {
+      tone(523, 0.09, 'square', 0.05, 0);
+      tone(659, 0.09, 'square', 0.05, 0.09);
+      tone(784, 0.09, 'square', 0.05, 0.18);
+      tone(1046, 0.24, 'square', 0.055, 0.27);
+    }
+  };
+})();
+
+
+// ===== state.js =====
+// GM Tycoon V1.1 - Oyun Durumu, Şirket Kimliği ve Kayıt Yönetimi
+window.GMT = window.GMT || {};
+
+GMT.SAVE_KEY = 'gm_tycoon_v1_save';
+
+GMT.getLogoObj = function(logoId) {
+  return GMT.DATA.LOGOS.find(l => l.id === logoId) || GMT.DATA.LOGOS[0];
+};
+
+GMT.escHTML = function(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\x22/g, '&quot;');
+};
+
+GMT.createInitialState = function(studioName = 'GM Stüdyo', founderName = 'Kurucu', studioLogo = 'gamepad', setupComplete = false) {
+  const starterEngine = {
+    id: 'eng_starter',
+    name: 'Garaj Motoru 1.0',
+    features: ['t_2d_scroll'],
+    quality: 10,
+    createdYear: 1980
+  };
+
+  const devRoom = {
+    id: 'room_1',
+    type: 'dev',
+    x: 1, y: 1, w: 5, h: 4,
+    furniture: [
+      { id: 'f_1', type: 'desk', tx: 2, ty: 2 },
+      { id: 'f_2', type: 'desk', tx: 4, ty: 2 },
+      { id: 'f_3', type: 'plant', tx: 1, ty: 4 }
+    ]
+  };
+  const loungeRoom = {
+    id: 'room_2',
+    type: 'lounge',
+    x: 7, y: 1, w: 4, h: 4,
+    furniture: [
+      { id: 'f_4', type: 'couch', tx: 8, ty: 2 },
+      { id: 'f_5', type: 'coffee', tx: 9, ty: 1 },
+      { id: 'f_6', type: 'plant', tx: 10, ty: 4 }
+    ]
+  };
+
+  const founder = {
+    id: 'emp_1',
+    name: founderName || 'Kurucu',
+    isFounder: true,
+    role: 'Kurucu & Geliştirici',
+    roomId: 'room_1',
+    deskId: 'f_1',
+    skills: { code: 34, design: 32, art: 28, sound: 25 },
+    level: 1,
+    xp: 0,
+    salary: 0,
+    energy: 100,
+    morale: 95,
+    state: 'working',
+    x: 2.5, y: 2.5,
+    targetX: 2.5, targetY: 2.5,
+    shirt: '#4a88c7',
+    hair: '#3b2618',
+    skin: '#f0c29e',
+    workTimer: 0
+  };
+
+  const rivals = GMT.DATA.RIVALS.map(r => ({
+    ...r,
+    gamesReleased: 0,
+    lastReleaseWeek: 4 + Math.floor(Math.random() * 14),
+    bestScore: 0
+  }));
+
+  return {
+    version: '1.1',
+    setupComplete,
+    studioName,
+    founderName,
+    studioLogo,
+    studioTier: 0,
+    gridSize: 12,
+    cash: 32000,
+    fans: 120,
+    reputation: 15,
+    loan: 0,
+    year: 1980,
+    month: 1,
+    week: 1,
+    dayProgress: 0,
+    totalWeeks: 0,
+    speed: setupComplete ? 1 : 0,
+    nextId: 20,
+
+    rooms: [devRoom, loungeRoom],
+    staff: [founder],
+    candidates: [],
+    candidatesRefreshWeek: -1,
+
+    unlockedTech: ['t_2d_scroll'],
+    activeResearch: null,
+    engines: [starterEngine],
+
+    activeProject: null,
+    releasedGames: [],
+    rivalGames: [],
+    discoveredCombos: {},
+
+    contracts: [],
+    contractsRefreshWeek: -1,
+
+    rivals,
+    gotyHistory: [],
+    financeHistory: [],
+    monthlyIncome: 0,
+    monthlyExpense: 0,
+    lastMonthNet: 0,
+    announcedPlatforms: ['pc', 'r2600']
+  };
+};
+
+GMT.State = GMT.createInitialState();
+
+GMT.applyStudioIdentity = function(studioName, founderName, studioLogo) {
+  const S = GMT.State;
+  S.studioName = (studioName || '').trim() || 'GM Stüdyo';
+  S.founderName = (founderName || '').trim() || 'Kurucu';
+  S.studioLogo = GMT.getLogoObj(studioLogo).id;
+  S.setupComplete = true;
+  const founder = S.staff.find(e => e.isFounder);
+  if (founder) founder.name = S.founderName;
+};
+
+GMT.saveGame = function(silent = false) {
+  try {
+    localStorage.setItem(GMT.SAVE_KEY, JSON.stringify(GMT.State));
+    if (!silent && GMT.UI) GMT.UI.toast('Oyun tarayıcıya kaydedildi.', 'good');
+    return true;
+  } catch (e) {
+    if (!silent && GMT.UI) GMT.UI.toast('Kayıt sırasında hata oluştu.', 'bad');
+    return false;
+  }
+};
+
+GMT.loadGame = function() {
+  try {
+    const raw = localStorage.getItem(GMT.SAVE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.rooms || !parsed.staff) return false;
+    // Migrate V1.0 saves cleanly
+    if (!parsed.studioLogo) parsed.studioLogo = 'gamepad';
+    if (!parsed.founderName) {
+      const f = parsed.staff.find(e => e.isFounder);
+      parsed.founderName = f ? f.name : 'Kurucu';
+    }
+    if (typeof parsed.setupComplete === 'undefined') {
+      // Old V1.0 save -> let them either play or customize; mark false only if brand new
+      parsed.setupComplete = (parsed.totalWeeks > 0 || (parsed.releasedGames && parsed.releasedGames.length > 0));
+    }
+    GMT.State = parsed;
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+GMT.exportSaveJSON = function() {
+  const dataStr = JSON.stringify(GMT.State, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `GM_Tycoon_Save_Y${GMT.State.year}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+GMT.importSaveJSON = function(file, cb) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed.rooms || !parsed.staff) throw new Error('Geçersiz dosya');
+      if (!parsed.studioLogo) parsed.studioLogo = 'gamepad';
+      if (!parsed.founderName) {
+        const f = parsed.staff.find(e => e.isFounder);
+        parsed.founderName = f ? f.name : 'Kurucu';
+      }
+      parsed.setupComplete = true;
+      GMT.State = parsed;
+      GMT.saveGame(true);
+      if (cb) cb(true);
+    } catch (err) {
+      if (cb) cb(false);
+    }
+  };
+  reader.readAsText(file);
+};
+
+// Utility helpers
+GMT.uid = function(prefix = 'id') {
+  GMT.State.nextId = (GMT.State.nextId || 100) + 1;
+  return `${prefix}_${GMT.State.nextId}`;
+};
+
+GMT.fmtMoney = function(n) {
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(n));
+  return sign + '$' + abs.toLocaleString('tr-TR');
+};
+
+GMT.fmtShort = function(n) {
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (abs >= 1e6) return sign + '$' + (abs / 1e6).toFixed(1) + 'M';
+  if (abs >= 1e3) return sign + '$' + (abs / 1e3).toFixed(1) + 'k';
+  return sign + '$' + Math.round(abs);
+};
+
+GMT.getRoomAt = function(tx, ty) {
+  for (const r of GMT.State.rooms) {
+    if (tx >= r.x && tx < r.x + r.w && ty >= r.y && ty < r.y + r.h) return r;
+  }
+  return null;
+};
+
+GMT.getRoomCapacity = function(room) {
+  let cap = 0;
+  for (const f of room.furniture) {
+    const def = GMT.DATA.FURNITURE[f.type];
+    if (def && def.capacity) cap += def.capacity;
+  }
+  return cap;
+};
+
+GMT.getRoomStaff = function(roomId) {
+  return GMT.State.staff.filter(s => s.roomId === roomId);
+};
+
+GMT.getRoomBonuses = function(room) {
+  let comfort = 10;
+  let speedBonus = 0;
+  let restBonus = 0;
+  for (const f of room.furniture) {
+    const def = GMT.DATA.FURNITURE[f.type];
+    if (!def) continue;
+    comfort += def.comfort || 0;
+    speedBonus += def.speedBonus || 0;
+    restBonus += def.restBonus || 0;
+  }
+  return {
+    comfort: Math.min(100, comfort),
+    speedMult: 1 + Math.min(0.85, speedBonus),
+    restMult: 1 + Math.min(1.5, restBonus)
+  };
+};
+
+GMT.canPlaceRoom = function(x, y, w, h, typeId) {
+  const def = GMT.DATA.ROOM_TYPES[typeId];
+  if (!def) return { ok: false, reason: 'Geçersiz oda tipi' };
+  const gs = GMT.State.gridSize;
+  if (w < def.minW || h < def.minH) return { ok: false, reason: `En az ${def.minW}x${def.minH} olmalı` };
+  if (x < 0 || y < 0 || x + w > gs || y + h > gs) return { ok: false, reason: 'Stüdyo sınırları dışında' };
+  for (const r of GMT.State.rooms) {
+    const overlap = !(x + w <= r.x || r.x + r.w <= x || y + h <= r.y || r.y + r.h <= y);
+    if (overlap) return { ok: false, reason: 'Başka bir odayla çakışıyor' };
+  }
+  const cost = w * h * def.costPerTile;
+  if (GMT.State.cash < cost) return { ok: false, reason: `Yetersiz nakit (${GMT.fmtMoney(cost)})` };
+  return { ok: true, cost };
+};
+
+GMT.canPlaceFurniture = function(tx, ty, furnId) {
+  const def = GMT.DATA.FURNITURE[furnId];
+  if (!def) return { ok: false, reason: 'Geçersiz eşya' };
+  const room = GMT.getRoomAt(tx, ty);
+  if (!room) return { ok: false, reason: 'Bir odanın içine yerleştirilmeli' };
+  if (!def.rooms.includes(room.type)) return { ok: false, reason: 'Bu eşya bu odaya uygun değil' };
+  if (room.furniture.some(f => f.tx === tx && f.ty === ty)) return { ok: false, reason: 'Bu kare dolu' };
+  if (GMT.State.cash < def.cost) return { ok: false, reason: `Yetersiz nakit (${GMT.fmtMoney(def.cost)})` };
+  return { ok: true, room, cost: def.cost };
+};
+
+GMT.getActivePlatforms = function() {
+  const y = GMT.State.year;
+  return GMT.DATA.PLATFORMS.filter(p => y >= p.startYear && y <= p.endYear);
+};
+
+GMT.getSynergy = function(genreId, theme) {
+  const syn = GMT.DATA.SYNERGY[genreId];
+  if (!syn) return 'neutral';
+  if (syn.great.includes(theme)) return 'great';
+  if (syn.good.includes(theme)) return 'good';
+  if (syn.bad.includes(theme)) return 'bad';
+  return 'neutral';
+};
+
+GMT.randomGameName = function() {
+  const a = GMT.DATA.GAME_NAME_A[Math.floor(Math.random() * GMT.DATA.GAME_NAME_A.length)];
+  const b = GMT.DATA.GAME_NAME_B[Math.floor(Math.random() * GMT.DATA.GAME_NAME_B.length)];
+  return `${a} ${b}`;
+};
+
+
+// ===== engine.js =====
+// GM Tycoon V1.1 - Simülasyon Motoru
+window.GMT = window.GMT || {};
+
+GMT.Particles = []; // Floating bubbles { x, y, text, color, bg, life, maxLife }
+
+GMT.Engine = (function() {
+
+  function spawnBubble(tx, ty, text, bg = '#2b5d8a', color = '#ffffff') {
+    GMT.Particles.push({
+      tx: tx + (Math.random() - 0.5) * 0.35,
+      ty: ty + (Math.random() - 0.5) * 0.35,
+      z: 24,
+      text,
+      bg,
+      color,
+      life: 1.5,
+      maxLife: 1.5
+    });
+  }
+
+  function addCash(amount, isMonthly = true) {
+    const S = GMT.State;
+    S.cash += amount;
+    if (isMonthly) {
+      if (amount >= 0) S.monthlyIncome += amount;
+      else S.monthlyExpense += Math.abs(amount);
+    }
+  }
+
+  function refreshCandidates() {
+    const S = GMT.State;
+    const list = [];
+    const tierBoost = Math.min(35, Math.floor((S.year - 1980) * 1.8) + S.studioTier * 8);
+    const roles = [
+      { role: 'Programcı', focus: 'code' },
+      { role: 'Oyun Tasarımcısı', focus: 'design' },
+      { role: 'Piksel Sanatçısı', focus: 'art' },
+      { role: 'Ses Mühendisi', focus: 'sound' },
+      { role: 'QA Test Uzmanı', focus: 'qa' },
+      { role: 'Ar-Ge Uzmanı', focus: 'rd' }
+    ];
+    const shirts = ['#4a88c7', '#c75a52', '#5aa66c', '#9c6bc4', '#d99a3d', '#3e9c9c', '#c76895'];
+    const hairs = ['#2e1d12', '#6b4226', '#c9933b', '#1c1c1c', '#8c3b2b', '#524b45'];
+    const skins = ['#f2c8a4', '#e3b088', '#c98e64', '#f7d8bc'];
+
+    for (let i = 0; i < 6; i++) {
+      const fn = GMT.DATA.FIRST_NAMES[Math.floor(Math.random() * GMT.DATA.FIRST_NAMES.length)];
+      const ln = GMT.DATA.LAST_NAMES[Math.floor(Math.random() * GMT.DATA.LAST_NAMES.length)];
+      const rInfo = roles[i % roles.length];
+      const base = 15 + Math.floor(Math.random() * 25) + tierBoost;
+      const sk = {
+        code: Math.min(95, Math.max(10, base + (rInfo.focus === 'code' || rInfo.focus === 'rd' ? 20 : -5) + Math.floor(Math.random() * 14 - 7))),
+        design: Math.min(95, Math.max(10, base + (rInfo.focus === 'design' || rInfo.focus === 'qa' ? 20 : -5) + Math.floor(Math.random() * 14 - 7))),
+        art: Math.min(95, Math.max(10, base + (rInfo.focus === 'art' ? 22 : -6) + Math.floor(Math.random() * 14 - 7))),
+        sound: Math.min(95, Math.max(10, base + (rInfo.focus === 'sound' ? 22 : -6) + Math.floor(Math.random() * 14 - 7)))
+      };
+      const avg = (sk.code + sk.design + sk.art + sk.sound) / 4;
+      const salary = Math.round((850 + avg * 42) / 50) * 50;
+      const hireFee = Math.round(salary * 1.4);
+      list.push({
+        id: GMT.uid('cand'),
+        name: `${fn} ${ln}`,
+        role: rInfo.role,
+        skills: sk,
+        salary,
+        hireFee,
+        shirt: shirts[Math.floor(Math.random() * shirts.length)],
+        hair: hairs[Math.floor(Math.random() * hairs.length)],
+        skin: skins[Math.floor(Math.random() * skins.length)]
+      });
+    }
+    S.candidates = list;
+    S.candidatesRefreshWeek = S.totalWeeks;
+  }
+
+  function refreshContracts() {
+    const S = GMT.State;
+    const scale = 1 + (S.year - 1980) * 0.08 + S.studioTier * 0.35;
+    const shuffled = [...GMT.DATA.CONTRACT_TEMPLATES].sort(() => Math.random() - 0.5).slice(0, 4);
+    S.contracts = shuffled.map(t => ({
+      id: GMT.uid('con'),
+      title: t.title,
+      work: Math.round(t.work * (0.9 + Math.random() * 0.3)),
+      reward: Math.round((t.reward * scale) / 100) * 100,
+      deadlineWeeks: t.deadlineWeeks,
+      penalty: Math.round((t.penalty * scale) / 100) * 100
+    }));
+    S.contractsRefreshWeek = S.totalWeeks;
+  }
+
+  function ensureStaffDesk(emp) {
+    const S = GMT.State;
+    if (!emp.roomId) return null;
+    const room = S.rooms.find(r => r.id === emp.roomId);
+    if (!room) { emp.roomId = null; emp.deskId = null; return null; }
+    // Check current desk
+    let desk = room.furniture.find(f => f.id === emp.deskId && f.type === 'desk');
+    if (desk) return desk;
+    // Find free desk in this room
+    const takenIds = new Set(S.staff.filter(s => s.id !== emp.id && s.roomId === room.id).map(s => s.deskId));
+    desk = room.furniture.find(f => f.type === 'desk' && !takenIds.has(f.id));
+    if (desk) {
+      emp.deskId = desk.id;
+      return desk;
+    }
+    return null;
+  }
+
+  function getLoungeSpot() {
+    const S = GMT.State;
+    const lounges = S.rooms.filter(r => r.type === 'lounge');
+    if (!lounges.length) return null;
+    const room = lounges[Math.floor(Math.random() * lounges.length)];
+    const spot = room.furniture[Math.floor(Math.random() * room.furniture.length)];
+    if (spot) return { room, x: spot.tx + 0.5, y: spot.ty + 0.5 };
+    return { room, x: room.x + room.w / 2, y: room.y + room.h / 2 };
+  }
+
+  function buildRoom(x, y, w, h, typeId) {
+    const check = GMT.canPlaceRoom(x, y, w, h, typeId);
+    if (!check.ok) {
+      GMT.Audio.error();
+      GMT.UI.toast(check.reason, 'bad');
+      return false;
+    }
+    addCash(-check.cost);
+    const room = {
+      id: GMT.uid('room'),
+      type: typeId,
+      x, y, w, h,
+      furniture: []
+    };
+    // Auto-place 1 free starter item so room is immediately functional
+    if (typeId === 'lounge') {
+      room.furniture.push({ id: GMT.uid('f'), type: 'couch', tx: x + 1, ty: y + 1 });
+    } else {
+      room.furniture.push({ id: GMT.uid('f'), type: 'desk', tx: x + 1, ty: y + 1 });
+    }
+    GMT.State.rooms.push(room);
+    GMT.Audio.build();
+    GMT.UI.toast(`${GMT.DATA.ROOM_TYPES[typeId].name} inşa edildi! (-${GMT.fmtMoney(check.cost)})`, 'good');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function placeFurniture(tx, ty, furnId) {
+    const check = GMT.canPlaceFurniture(tx, ty, furnId);
+    if (!check.ok) {
+      GMT.Audio.error();
+      GMT.UI.toast(check.reason, 'bad');
+      return false;
+    }
+    addCash(-check.cost);
+    check.room.furniture.push({
+      id: GMT.uid('f'),
+      type: furnId,
+      tx, ty
+    });
+    GMT.Audio.build();
+    GMT.UI.toast(`${GMT.DATA.FURNITURE[furnId].name} yerleştirildi.`, 'good');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function demolishAt(tx, ty) {
+    const S = GMT.State;
+    const room = GMT.getRoomAt(tx, ty);
+    if (!room) return false;
+    // Check furniture first
+    const fIdx = room.furniture.findIndex(f => f.tx === tx && f.ty === ty);
+    if (fIdx >= 0) {
+      const f = room.furniture[fIdx];
+      const def = GMT.DATA.FURNITURE[f.type];
+      // Unassign desk from staff if needed
+      S.staff.forEach(st => { if (st.deskId === f.id) st.deskId = null; });
+      room.furniture.splice(fIdx, 1);
+      const refund = Math.round((def ? def.cost : 500) * 0.5);
+      addCash(refund);
+      GMT.Audio.cash();
+      GMT.UI.toast(`Eşya kaldırıldı (+${GMT.fmtMoney(refund)})`, 'info');
+      GMT.UI.updateHUD();
+      return true;
+    }
+    // Else demolish entire room if more than 1 room exists
+    if (S.rooms.length <= 1) {
+      GMT.Audio.error();
+      GMT.UI.toast('Stüdyodaki son odayı yıkamazsın!', 'bad');
+      return false;
+    }
+    const def = GMT.DATA.ROOM_TYPES[room.type];
+    let refund = Math.round(room.w * room.h * def.costPerTile * 0.5);
+    room.furniture.forEach(f => {
+      const fd = GMT.DATA.FURNITURE[f.type];
+      if (fd) refund += Math.round(fd.cost * 0.5);
+    });
+    S.staff.forEach(st => {
+      if (st.roomId === room.id) { st.roomId = null; st.deskId = null; st.state = 'idle'; }
+    });
+    S.rooms = S.rooms.filter(r => r.id !== room.id);
+    addCash(refund);
+    GMT.Audio.cash();
+    GMT.UI.toast(`${def.name} yıkıldı (+${GMT.fmtMoney(refund)})`, 'info');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function hireCandidate(candId, roomId) {
+    const S = GMT.State;
+    const idx = S.candidates.findIndex(c => c.id === candId);
+    if (idx < 0) return false;
+    const cand = S.candidates[idx];
+    if (S.cash < cand.hireFee) {
+      GMT.Audio.error();
+      GMT.UI.toast('İşe alım ücreti için yeterli nakit yok!', 'bad');
+      return false;
+    }
+    const room = S.rooms.find(r => r.id === roomId);
+    if (!room || room.type === 'lounge') {
+      GMT.Audio.error();
+      GMT.UI.toast('Önce uygun bir çalışma odası seçmelisin.', 'bad');
+      return false;
+    }
+    if (GMT.getRoomStaff(room.id).length >= GMT.getRoomCapacity(room)) {
+      GMT.Audio.error();
+      GMT.UI.toast('Bu odada boş çalışma masası yok! Masa ekle.', 'bad');
+      return false;
+    }
+    addCash(-cand.hireFee);
+    const emp = {
+      id: GMT.uid('emp'),
+      name: cand.name,
+      isFounder: false,
+      role: cand.role,
+      roomId: room.id,
+      deskId: null,
+      skills: { ...cand.skills },
+      level: 1,
+      xp: 0,
+      salary: cand.salary,
+      energy: 100,
+      morale: 90,
+      state: 'working',
+      x: room.x + 1.5,
+      y: room.y + 1.5,
+      targetX: room.x + 1.5,
+      targetY: room.y + 1.5,
+      shirt: cand.shirt,
+      hair: cand.hair,
+      skin: cand.skin,
+      workTimer: 0
+    };
+    const desk = ensureStaffDesk(emp);
+    if (desk) { emp.x = desk.tx + 0.5; emp.y = desk.ty + 0.5; emp.targetX = emp.x; emp.targetY = emp.y; }
+    S.staff.push(emp);
+    S.candidates.splice(idx, 1);
+    GMT.Audio.cash();
+    GMT.UI.toast(`${emp.name} işe alındı!`, 'good');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function assignStaff(empId, roomId) {
+    const S = GMT.State;
+    const emp = S.staff.find(s => s.id === empId);
+    const room = S.rooms.find(r => r.id === roomId);
+    if (!emp || !room || room.type === 'lounge') return false;
+    if (emp.roomId === roomId) return true;
+    if (GMT.getRoomStaff(roomId).length >= GMT.getRoomCapacity(room)) {
+      GMT.Audio.error();
+      GMT.UI.toast('Hedef odada boş masa yok!', 'bad');
+      return false;
+    }
+    emp.roomId = roomId;
+    emp.deskId = null;
+    const desk = ensureStaffDesk(emp);
+    if (desk) {
+      emp.targetX = desk.tx + 0.5;
+      emp.targetY = desk.ty + 0.5;
+      emp.state = 'walking_work';
+    }
+    GMT.Audio.click();
+    return true;
+  }
+
+  function fireStaff(empId) {
+    const S = GMT.State;
+    const emp = S.staff.find(s => s.id === empId);
+    if (!emp || emp.isFounder) return false;
+    S.staff = S.staff.filter(s => s.id !== empId);
+    GMT.Audio.click();
+    GMT.UI.toast(`${emp.name} ile yollar ayrıldı.`, 'info');
+    return true;
+  }
+
+  function trainStaff(empId) {
+    const S = GMT.State;
+    const emp = S.staff.find(s => s.id === empId);
+    if (!emp) return false;
+    const cost = 1500 + emp.level * 1000;
+    if (S.cash < cost) {
+      GMT.Audio.error();
+      GMT.UI.toast(`Eğitim için ${GMT.fmtMoney(cost)} gerekiyor.`, 'bad');
+      return false;
+    }
+    addCash(-cost);
+    emp.skills.code = Math.min(99, emp.skills.code + 5);
+    emp.skills.design = Math.min(99, emp.skills.design + 5);
+    emp.skills.art = Math.min(99, emp.skills.art + 5);
+    emp.skills.sound = Math.min(99, emp.skills.sound + 5);
+    emp.level++;
+    emp.morale = Math.min(100, emp.morale + 15);
+    GMT.Audio.fanfare();
+    GMT.UI.toast(`${emp.name} eğitimini tamamladı (Seviye ${emp.level})!`, 'good');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function startResearch(techId) {
+    const S = GMT.State;
+    if (S.activeResearch) {
+      GMT.Audio.error();
+      GMT.UI.toast('Zaten aktif bir Ar-Ge araştırması yürütülüyor.', 'bad');
+      return false;
+    }
+    const rdRooms = S.rooms.filter(r => r.type === 'rd');
+    const rdStaff = S.staff.filter(st => rdRooms.some(r => r.id === st.roomId));
+    if (!rdRooms.length || !rdStaff.length) {
+      GMT.Audio.error();
+      GMT.UI.toast('Araştırma için Ar-Ge Odası kurup en az 1 personel atamalısın!', 'bad');
+      return false;
+    }
+    const tech = GMT.DATA.TECHNOLOGIES.find(t => t.id === techId);
+    if (!tech || S.unlockedTech.includes(techId)) return false;
+    if (S.cash < tech.cost) {
+      GMT.Audio.error();
+      GMT.UI.toast('Araştırma maliyeti için nakit yetersiz!', 'bad');
+      return false;
+    }
+    addCash(-tech.cost);
+    S.activeResearch = { techId, progress: 0, needed: tech.rp };
+    GMT.Audio.click();
+    GMT.UI.toast(`Ar-Ge başladı: ${tech.name}`, 'info');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function createEngine(name, featureIds) {
+    const S = GMT.State;
+    if (!name.trim()) name = `GM Motoru ${S.engines.length + 1}.0`;
+    if (!featureIds.length) {
+      GMT.Audio.error();
+      GMT.UI.toast('En az 1 teknoloji modülü seçmelisin!', 'bad');
+      return false;
+    }
+    const feats = featureIds.map(id => GMT.DATA.TECHNOLOGIES.find(t => t.id === id)).filter(Boolean);
+    const cost = 3500 + feats.reduce((s, f) => s + Math.round(f.cost * 0.45), 0);
+    if (S.cash < cost) {
+      GMT.Audio.error();
+      GMT.UI.toast(`Motor oluşturma maliyeti: ${GMT.fmtMoney(cost)}`, 'bad');
+      return false;
+    }
+    addCash(-cost);
+    const quality = 8 + feats.reduce((s, f) => s + f.quality, 0);
+    S.engines.push({
+      id: GMT.uid('eng'),
+      name: name.trim(),
+      features: featureIds,
+      quality,
+      createdYear: S.year
+    });
+    GMT.Audio.fanfare();
+    GMT.UI.toast(`Yeni Oyun Motoru hazır: ${name} (Kalite ${quality})!`, 'good');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function startContract(contractId) {
+    const S = GMT.State;
+    if (S.activeProject) {
+      GMT.Audio.error();
+      GMT.UI.toast('Önce mevcut projeyi tamamlamalısın!', 'bad');
+      return false;
+    }
+    const devStaff = S.staff.filter(st => {
+      const r = S.rooms.find(rm => rm.id === st.roomId);
+      return r && r.type === 'dev';
+    });
+    if (!devStaff.length) {
+      GMT.Audio.error();
+      GMT.UI.toast('Geliştirme Odasında çalışan en az 1 personel olmalı!', 'bad');
+      return false;
+    }
+    const idx = S.contracts.findIndex(c => c.id === contractId);
+    if (idx < 0) return false;
+    const c = S.contracts.splice(idx, 1)[0];
+    S.activeProject = {
+      kind: 'contract',
+      title: c.title,
+      workDone: 0,
+      workNeeded: c.work,
+      reward: c.reward,
+      penalty: c.penalty,
+      weeksLeft: c.deadlineWeeks,
+      gameplay: 0, graphics: 0, sound: 0, tech: 0, bugs: 0
+    };
+    GMT.Audio.click();
+    GMT.UI.toast(`Kontrat alındı: ${c.title}`, 'info');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function startGameProject(cfg) {
+    const S = GMT.State;
+    if (S.activeProject) {
+      GMT.Audio.error();
+      GMT.UI.toast('Zaten geliştirilen bir proje var!', 'bad');
+      return false;
+    }
+    const devStaff = S.staff.filter(st => {
+      const r = S.rooms.find(rm => rm.id === st.roomId);
+      return r && r.type === 'dev';
+    });
+    if (!devStaff.length) {
+      GMT.Audio.error();
+      GMT.UI.toast('Geliştirme Odasına en az 1 çalışan atamalısın!', 'bad');
+      return false;
+    }
+    const sizeObj = GMT.DATA.GAME_SIZES.find(g => g.id === cfg.sizeId);
+    const platObj = GMT.DATA.PLATFORMS.find(p => p.id === cfg.platformId);
+    const pubObj = GMT.DATA.PUBLISHERS.find(p => p.id === cfg.publisherId);
+    const engObj = S.engines.find(e => e.id === cfg.engineId) || S.engines[0];
+
+    const upfront = sizeObj.cost + platObj.license - pubObj.advance;
+    if (upfront > 0 && S.cash < upfront) {
+      GMT.Audio.error();
+      GMT.UI.toast(`Başlangıç bütçesi yetersiz (${GMT.fmtMoney(upfront)} gerekli).`, 'bad');
+      return false;
+    }
+    addCash(-upfront);
+
+    // Normalize sliders to 100
+    const sSum = cfg.sliders.gameplay + cfg.sliders.graphics + cfg.sliders.sound + cfg.sliders.tech || 100;
+    const normSliders = {
+      gameplay: Math.round((cfg.sliders.gameplay / sSum) * 100),
+      graphics: Math.round((cfg.sliders.graphics / sSum) * 100),
+      sound: Math.round((cfg.sliders.sound / sSum) * 100),
+      tech: Math.round((cfg.sliders.tech / sSum) * 100)
+    };
+
+    S.activeProject = {
+      kind: 'game',
+      id: GMT.uid('game'),
+      title: cfg.title.trim() || GMT.randomGameName(),
+      genreId: cfg.genreId,
+      theme: cfg.theme,
+      audience: cfg.audience,
+      sizeId: cfg.sizeId,
+      platformId: cfg.platformId,
+      publisherId: cfg.publisherId,
+      engineId: engObj.id,
+      engineQuality: engObj.quality,
+      sliders: normSliders,
+      devCost: sizeObj.cost + platObj.license,
+      workDone: 0,
+      workNeeded: sizeObj.work,
+      gameplay: 0,
+      graphics: 0,
+      sound: 0,
+      tech: 0,
+      bugs: 0,
+      readyToPublish: false,
+      hype: pubObj.hype + Math.min(25, Math.floor(Math.sqrt(S.fans) * 0.5))
+    };
+    GMT.Audio.fanfare();
+    GMT.UI.toast(`Yeni oyun geliştirme başladı: ${S.activeProject.title}!`, 'good');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function cancelActiveProject() {
+    const S = GMT.State;
+    if (!S.activeProject) return;
+    const p = S.activeProject;
+    if (p.kind === 'contract') {
+      addCash(-p.penalty);
+      GMT.UI.toast(`Kontrat iptal edildi (-${GMT.fmtMoney(p.penalty)} ceza)`, 'bad');
+    } else {
+      GMT.UI.toast(`${p.title} projesi iptal edildi.`, 'info');
+    }
+    S.activeProject = null;
+    GMT.UI.updateHUD();
+  }
+
+  function publishActiveGame() {
+    const S = GMT.State;
+    const p = S.activeProject;
+    if (!p || p.kind !== 'game' || !p.readyToPublish) return;
+
+    const genre = GMT.DATA.GENRES.find(g => g.id === p.genreId);
+    const sizeObj = GMT.DATA.GAME_SIZES.find(g => g.id === p.sizeId);
+    const platObj = GMT.DATA.PLATFORMS.find(pl => pl.id === p.platformId);
+    const pubObj = GMT.DATA.PUBLISHERS.find(pb => pb.id === p.publisherId);
+
+    // 1. Synergy calculation + save discovery
+    const syn = GMT.getSynergy(p.genreId, p.theme);
+    S.discoveredCombos[`${p.genreId}|${p.theme}`] = syn;
+    const synMult = syn === 'great' ? 1.18 : syn === 'good' ? 1.08 : syn === 'bad' ? 0.84 : 1.0;
+
+    // 2. Slider fit score (0..100)
+    const diff =
+      Math.abs(p.sliders.gameplay - genre.weights.gameplay) +
+      Math.abs(p.sliders.graphics - genre.weights.graphics) +
+      Math.abs(p.sliders.sound - genre.weights.sound) +
+      Math.abs(p.sliders.tech - genre.weights.tech);
+    const sliderScore = Math.max(45, 100 - diff * 0.72);
+
+    // 3. Production points vs expected baseline for era & size
+    const eraFactor = 1 + (S.year - 1980) * 0.085;
+    const expectedPts = sizeObj.work * 0.85 * eraFactor;
+    const totalPts = p.gameplay + p.graphics + p.sound + p.tech + p.engineQuality * 2.2;
+    const qualityRatio = Math.min(1.28, totalPts / Math.max(40, expectedPts));
+    let baseScore = (qualityRatio * 74) * 0.65 + (sliderScore * 0.35);
+
+    // Audience match bonus
+    const audBonus = (p.audience === genre.audience ? 4 : 0) + (p.audience === platObj.audience ? 3 : 0);
+    // Bug penalty
+    const bugPenalty = Math.min(35, p.bugs * 2.4);
+
+    let finalScore = Math.round(Math.max(15, Math.min(99, (baseScore + audBonus) * synMult - bugPenalty)));
+
+    // Generate 4 critic reviews
+    const reviews = GMT.DATA.CRITICS.map(c => {
+      const jitter = Math.floor(Math.random() * 11) - 5;
+      const sc = Math.max(12, Math.min(100, finalScore + jitter));
+      let quote = '';
+      if (sc >= 88) quote = 'Türünün başyapıtı! Bu yıl mutlaka oynanmalı.';
+      else if (sc >= 75) quote = 'Çok keyifli ve özenle hazırlanmış bir yapım.';
+      else if (sc >= 60) quote = 'Eğlenceli yanları var ancak biraz daha cila isterdi.';
+      else if (sc >= 45) quote = 'Beklentilerin altında kaldı, göze batan eksikler mevcut.';
+      else quote = 'Hatalar ve uyumsuz tasarım yüzünden önermek zor.';
+      if (p.bugs >= 8 && sc < 78) quote = 'Oyundaki teknik hatalar deneyimi ciddi şekilde baltalıyor.';
+      return { critic: c.name, score: sc, quote };
+    });
+
+    const avgScore = Math.round(reviews.reduce((a, r) => a + r.score, 0) / reviews.length);
+
+    // Weekly sales forecast
+    const baseMarket = (platObj.share * 45 + S.fans * 1.45 + p.hype * 22) * (sizeObj.price / 18);
+    const scoreCurve = Math.pow(avgScore / 65, 2.25);
+    const initialWeeklyUnits = Math.max(30, Math.round(baseMarket * scoreCurve * (0.28 + Math.random() * 0.08)));
+
+    const released = {
+      id: p.id,
+      title: p.title,
+      genreId: p.genreId,
+      genreName: genre.name,
+      theme: p.theme,
+      synergy: syn,
+      platformName: platObj.name,
+      sizeName: sizeObj.name,
+      publisherName: pubObj.name,
+      publisherCut: pubObj.cut,
+      unitPrice: sizeObj.price,
+      score: avgScore,
+      bugs: p.bugs,
+      reviews,
+      releaseYear: S.year,
+      releaseMonth: S.month,
+      devCost: p.devCost,
+      totalUnits: 0,
+      totalRevenue: 0,
+      weeksOnMarket: 0,
+      maxWeeks: avgScore >= 85 ? 20 : avgScore >= 70 ? 15 : 10,
+      currentWeeklyUnits: initialWeeklyUnits,
+      onMarket: true
+    };
+
+    // Fan gain
+    const fanGain = avgScore >= 80
+      ? Math.round(80 + (avgScore - 75) * 28 + S.fans * 0.12)
+      : avgScore >= 60
+      ? Math.round(25 + (avgScore - 55) * 6)
+      : -Math.min(Math.floor(S.fans * 0.1), 40);
+    S.fans = Math.max(20, S.fans + fanGain);
+    released.fanGain = fanGain;
+
+    S.releasedGames.unshift(released);
+    S.activeProject = null;
+    GMT.Audio.fanfare();
+    GMT.saveGame(true);
+    GMT.UI.showReviewModal(released);
+    GMT.UI.updateHUD();
+  }
+
+  function upgradeStudioTier() {
+    const S = GMT.State;
+    const next = GMT.DATA.STUDIO_TIERS[S.studioTier + 1];
+    if (!next) return false;
+    if (S.cash < next.cost) {
+      GMT.Audio.error();
+      GMT.UI.toast(`Genişletme için ${GMT.fmtMoney(next.cost)} gerekli.`, 'bad');
+      return false;
+    }
+    addCash(-next.cost);
+    S.studioTier = next.level;
+    S.gridSize = next.gridSize;
+    GMT.Audio.fanfare();
+    GMT.UI.toast(`Stüdyo büyütüldü: ${next.name} (${next.gridSize}x${next.gridSize})!`, 'good');
+    if (GMT.Renderer) GMT.Renderer.centerCamera();
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function takeLoan(amount) {
+    const S = GMT.State;
+    if (S.loan + amount > 150000) {
+      GMT.Audio.error();
+      GMT.UI.toast('Maksimum kredi limiti $150.000!', 'bad');
+      return false;
+    }
+    S.loan += amount;
+    S.cash += amount;
+    GMT.Audio.cash();
+    GMT.UI.toast(`${GMT.fmtMoney(amount)} banka kredisi çekildi.`, 'info');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  function repayLoan(amount) {
+    const S = GMT.State;
+    const pay = Math.min(amount, S.loan);
+    if (pay <= 0 || S.cash < pay) {
+      GMT.Audio.error();
+      GMT.UI.toast('Ödeme için yeterli nakit yok.', 'bad');
+      return false;
+    }
+    S.loan -= pay;
+    S.cash -= pay;
+    GMT.Audio.cash();
+    GMT.UI.toast(`${GMT.fmtMoney(pay)} kredi borcu ödendi.`, 'good');
+    GMT.UI.updateHUD();
+    return true;
+  }
+
+  // Worker real-time tick (called every frame)
+  function updateWorkers(dt) {
+    const S = GMT.State;
+    const simDt = dt * (S.speed === 0 ? 0 : S.speed === 1 ? 1 : S.speed === 2 ? 2.1 : 3.6);
+    if (simDt <= 0) return;
+
+    const p = S.activeProject;
+    const res = S.activeResearch;
+
+    for (const emp of S.staff) {
+      const room = S.rooms.find(r => r.id === emp.roomId);
+      const desk = room ? ensureStaffDesk(emp) : null;
+
+      // Walking logic
+      if (emp.state === 'walking_rest' || emp.state === 'walking_work') {
+        const dx = emp.targetX - emp.x;
+        const dy = emp.targetY - emp.y;
+        const dist = Math.hypot(dx, dy);
+        const walkSpeed = 2.6 * simDt;
+        if (dist <= walkSpeed) {
+          emp.x = emp.targetX;
+          emp.y = emp.targetY;
+          emp.state = emp.state === 'walking_rest' ? 'resting' : 'working';
+        } else {
+          emp.x += (dx / dist) * walkSpeed;
+          emp.y += (dy / dist) * walkSpeed;
+        }
+        continue;
+      }
+
+      // Resting logic
+      if (emp.state === 'resting') {
+        const curRoom = GMT.getRoomAt(Math.floor(emp.x), Math.floor(emp.y));
+        const bonus = curRoom && curRoom.type === 'lounge' ? GMT.getRoomBonuses(curRoom).restMult : 0.7;
+        emp.energy = Math.min(100, emp.energy + 18 * bonus * simDt);
+        emp.morale = Math.min(100, emp.morale + 10 * bonus * simDt);
+        emp.workTimer += simDt;
+        if (emp.workTimer > 1.7) {
+          emp.workTimer = 0;
+          spawnBubble(emp.x, emp.y, curRoom && curRoom.type === 'lounge' ? '☕ +Enerji' : 'ZzZ', '#3f7048', '#e6ffea');
+        }
+        if (emp.energy >= 92) {
+          if (desk) {
+            emp.targetX = desk.tx + 0.5;
+            emp.targetY = desk.ty + 0.5;
+            emp.state = 'walking_work';
+          } else {
+            emp.state = 'idle';
+          }
+        }
+        continue;
+      }
+
+      // Check if needs rest
+      if (emp.energy <= 18) {
+        const spot = getLoungeSpot();
+        if (spot) {
+          emp.targetX = spot.x;
+          emp.targetY = spot.y;
+          emp.state = 'walking_rest';
+        } else {
+          emp.state = 'resting';
+        }
+        continue;
+      }
+
+      if (!room || !desk) {
+        emp.state = 'idle';
+        continue;
+      }
+
+      // Snap near desk if slightly off
+      emp.x = desk.tx + 0.5;
+      emp.y = desk.ty + 0.5;
+      emp.state = 'working';
+
+      const roomBonus = GMT.getRoomBonuses(room);
+      const moraleMult = 0.75 + (emp.morale / 100) * 0.4;
+      const eff = roomBonus.speedMult * moraleMult;
+
+      // Does this worker have active task in their room?
+      let workingNow = false;
+
+      if (room.type === 'dev' && p) {
+        workingNow = true;
+        emp.energy = Math.max(0, emp.energy - 3.6 * simDt);
+        emp.workTimer += simDt * eff;
+
+        if (emp.workTimer >= 1.25) {
+          emp.workTimer = 0;
+          if (p.kind === 'contract') {
+            const gain = (emp.skills.code + emp.skills.design) * 0.095 * eff;
+            p.workDone = Math.min(p.workNeeded, p.workDone + gain);
+            spawnBubble(emp.x, emp.y, '+KOD', '#366996');
+            GMT.Audio.pop();
+            if (p.workDone >= p.workNeeded) completeContract();
+          } else if (p.kind === 'game') {
+            if (!p.readyToPublish) {
+              const workGain = (emp.skills.code + emp.skills.design + emp.skills.art + emp.skills.sound) * 0.052 * eff;
+              p.workDone = Math.min(p.workNeeded, p.workDone + workGain);
+
+              // Pick stat weighted by sliders
+              const roll = Math.random() * 100;
+              let acc = p.sliders.gameplay;
+              if (roll < acc) {
+                const v = (emp.skills.design * 0.14 + 1.5) * eff;
+                p.gameplay += v;
+                spawnBubble(emp.x, emp.y, '+OYNANIŞ', '#3a72a8');
+              } else if (roll < (acc += p.sliders.graphics)) {
+                const v = (emp.skills.art * 0.14 + 1.5) * eff;
+                p.graphics += v;
+                spawnBubble(emp.x, emp.y, '+GRAFİK', '#b5567b');
+              } else if (roll < (acc += p.sliders.sound)) {
+                const v = (emp.skills.sound * 0.14 + 1.5) * eff;
+                p.sound += v;
+                spawnBubble(emp.x, emp.y, '+SES', '#3c8f88');
+              } else {
+                const v = (emp.skills.code * 0.14 + 1.5) * eff;
+                p.tech += v;
+                spawnBubble(emp.x, emp.y, '+KOD', '#5b6fb8');
+              }
+
+              // Chance to introduce a bug
+              if (Math.random() < 0.22) {
+                p.bugs++;
+                spawnBubble(emp.x + 0.25, emp.y - 0.15, '+HATA 🐞', '#a8342d', '#ffe0de');
+              }
+              GMT.Audio.pop();
+
+              if (p.workDone >= p.workNeeded) {
+                p.readyToPublish = true;
+                GMT.Audio.fanfare();
+                GMT.UI.toast(`${p.title} geliştirmesi %100! Hataları temizleyip yayınlayabilirsin.`, 'good');
+              }
+            } else if (p.bugs > 0) {
+              // Polish phase: Devs also help fix remaining bugs slowly
+              if (Math.random() < 0.45) {
+                p.bugs = Math.max(0, p.bugs - 1);
+                spawnBubble(emp.x, emp.y, '-HATA', '#c97b28', '#fff4d6');
+                GMT.Audio.bugFix();
+              }
+            }
+          }
+        }
+      } else if (room.type === 'qa' && p && p.kind === 'game' && p.bugs > 0) {
+        workingNow = true;
+        emp.energy = Math.max(0, emp.energy - 3.2 * simDt);
+        emp.workTimer += simDt * eff;
+        if (emp.workTimer >= 1.1) {
+          emp.workTimer = 0;
+          const fixChance = 0.55 + (emp.skills.design + emp.skills.code) / 280;
+          if (Math.random() < fixChance) {
+            p.bugs = Math.max(0, p.bugs - 1);
+            spawnBubble(emp.x, emp.y, '-HATA 🐞', '#c97b28', '#fff4d6');
+            GMT.Audio.bugFix();
+          }
+        }
+      } else if (room.type === 'rd' && res) {
+        workingNow = true;
+        emp.energy = Math.max(0, emp.energy - 3.4 * simDt);
+        emp.workTimer += simDt * eff;
+        if (emp.workTimer >= 1.3) {
+          emp.workTimer = 0;
+          const gain = (emp.skills.code * 0.11 + emp.skills.design * 0.08 + 2.5) * eff;
+          res.progress += gain;
+          spawnBubble(emp.x, emp.y, '+AR-GE', '#7451a3', '#f2e8ff');
+          GMT.Audio.pop();
+          if (res.progress >= res.needed) {
+            const tech = GMT.DATA.TECHNOLOGIES.find(t => t.id === res.techId);
+            S.unlockedTech.push(res.techId);
+            S.activeResearch = null;
+            GMT.Audio.fanfare();
+            GMT.UI.toast(`Araştırma tamamlandı: ${tech ? tech.name : ''}!`, 'good');
+          }
+        }
+      }
+
+      if (!workingNow) {
+        // Gentle idle recovery
+        emp.energy = Math.min(100, emp.energy + 3.5 * simDt);
+      }
+    }
+  }
+
+  function completeContract() {
+    const S = GMT.State;
+    const p = S.activeProject;
+    if (!p || p.kind !== 'contract') return;
+    addCash(p.reward);
+    S.fans += 12;
+    GMT.Audio.cash();
+    GMT.UI.toast(`Kontrat tamamlandı: ${p.title} (+${GMT.fmtMoney(p.reward)})`, 'good');
+    S.activeProject = null;
+    GMT.UI.updateHUD();
+  }
+
+  function advanceWeek() {
+    const S = GMT.State;
+    S.totalWeeks++;
+    S.week++;
+
+    // Contract deadline tick
+    if (S.activeProject && S.activeProject.kind === 'contract') {
+      S.activeProject.weeksLeft--;
+      if (S.activeProject.weeksLeft <= 0) {
+        addCash(-S.activeProject.penalty);
+        GMT.Audio.error();
+        GMT.UI.toast(`Kontrat süresi doldu! (-${GMT.fmtMoney(S.activeProject.penalty)})`, 'bad');
+        S.activeProject = null;
+      }
+    }
+
+    // Active game sales tick
+    for (const g of S.releasedGames) {
+      if (!g.onMarket) continue;
+      g.weeksOnMarket++;
+      const decay = g.weeksOnMarket <= 2 ? 1.05 : g.score >= 82 ? 0.84 : 0.74;
+      const sold = Math.max(5, Math.round(g.currentWeeklyUnits * (0.9 + Math.random() * 0.2)));
+      const gross = sold * g.unitPrice;
+      const net = Math.round(gross * (1 - g.publisherCut));
+      g.totalUnits += sold;
+      g.totalRevenue += net;
+      addCash(net);
+      g.currentWeeklyUnits = Math.round(g.currentWeeklyUnits * decay);
+      if (g.weeksOnMarket >= g.maxWeeks || g.currentWeeklyUnits < 12) {
+        g.onMarket = false;
+        GMT.UI.toast(`${g.title} raflardan kalktı. Toplam gelir: ${GMT.fmtMoney(g.totalRevenue)}`, 'info');
+      }
+    }
+
+    // Rival studio releases
+    for (const rv of S.rivals) {
+      if (S.totalWeeks - rv.lastReleaseWeek >= 14 + Math.floor(Math.random() * 14)) {
+        rv.lastReleaseWeek = S.totalWeeks;
+        const gObj = GMT.DATA.GENRES.find(x => x.id === rv.fav) || GMT.DATA.GENRES[0];
+        const theme = GMT.DATA.THEMES[Math.floor(Math.random() * GMT.DATA.THEMES.length)];
+        const sc = Math.min(97, Math.max(48, Math.round(62 + Math.random() * 26 * rv.power)));
+        const units = Math.round((800 + rv.fans * 1.6) * (sc / 60));
+        rv.gamesReleased++;
+        rv.fans += Math.round(sc * 2.2);
+        if (sc > rv.bestScore) rv.bestScore = sc;
+        S.rivalGames.unshift({
+          studio: rv.name,
+          title: GMT.randomGameName(),
+          genre: gObj.name,
+          theme,
+          score: sc,
+          units,
+          year: S.year
+        });
+        if (S.rivalGames.length > 35) S.rivalGames.pop();
+      }
+    }
+
+    // Refresh candidates & contracts periodically
+    if (S.totalWeeks - S.candidatesRefreshWeek >= 4) refreshCandidates();
+    if (S.totalWeeks - S.contractsRefreshWeek >= 4) refreshContracts();
+
+    // Month rollover
+    if (S.week > 4) {
+      S.week = 1;
+      S.month++;
+      processMonthlyFinances();
+
+      // Year rollover & GOTY
+      if (S.month > 12) {
+        runGotyAwards(S.year);
+        S.month = 1;
+        S.year++;
+        checkNewPlatforms();
+        GMT.saveGame(true);
+      }
+    }
+
+    GMT.UI.updateHUD();
+  }
+
+  function processMonthlyFinances() {
+    const S = GMT.State;
+    const tier = GMT.DATA.STUDIO_TIERS[S.studioTier];
+    const salaries = S.staff.reduce((sum, s) => sum + s.salary, 0);
+    const interest = Math.round(S.loan * 0.025);
+    const fixedCost = tier.rent + salaries + interest;
+    addCash(-fixedCost);
+
+    const net = S.monthlyIncome - S.monthlyExpense;
+    S.lastMonthNet = net;
+    S.financeHistory.unshift({
+      label: `${S.year} / A${S.month - 1 || 12}`,
+      income: S.monthlyIncome,
+      expense: S.monthlyExpense,
+      net
+    });
+    if (S.financeHistory.length > 18) S.financeHistory.pop();
+    S.monthlyIncome = 0;
+    S.monthlyExpense = 0;
+
+    if (S.cash < -15000) {
+      GMT.UI.toast('Dikkat! Nakit kritik düzeyde. Kontrat yapabilir veya kredi çekebilirsin.', 'bad');
+    }
+  }
+
+  function checkNewPlatforms() {
+    const S = GMT.State;
+    for (const p of GMT.DATA.PLATFORMS) {
+      if (p.startYear === S.year && !S.announcedPlatforms.includes(p.id)) {
+        S.announcedPlatforms.push(p.id);
+        GMT.Audio.fanfare();
+        GMT.UI.toast(`Yeni Platform Çıktı: ${p.icon} ${p.name}!`, 'good');
+      }
+    }
+  }
+
+  function runGotyAwards(awardYear) {
+    const S = GMT.State;
+    const playerYearGames = S.releasedGames.filter(g => g.releaseYear === awardYear).map(g => ({
+      title: g.title, studio: S.studioName, score: g.score, isPlayer: true
+    }));
+    const rivalYearGames = S.rivalGames.filter(g => g.year === awardYear).map(g => ({
+      title: g.title, studio: g.studio, score: g.score, isPlayer: false
+    }));
+    const pool = [...playerYearGames, ...rivalYearGames].sort((a, b) => b.score - a.score);
+    if (!pool.length) return;
+    const winner = pool[0];
+    S.gotyHistory.unshift({ year: awardYear, winner: winner.title, studio: winner.studio, score: winner.score, isPlayer: winner.isPlayer });
+    if (winner.isPlayer) {
+      const prize = 15000 + S.studioTier * 15000;
+      addCash(prize);
+      S.fans += 450;
+      GMT.Audio.fanfare();
+      GMT.UI.toast(`🏆 ${awardYear} YILIN OYUNU SENİN: ${winner.title}! (+${GMT.fmtMoney(prize)}, +450 Hayran)`, 'good');
+    } else {
+      GMT.UI.toast(`🏆 ${awardYear} Yılın Oyunu: ${winner.title} (${winner.studio} - ${winner.score})`, 'info');
+    }
+  }
+
+  function tick(dt) {
+    const S = GMT.State;
+    // Update floating bubbles even when paused slightly slower
+    for (let i = GMT.Particles.length - 1; i >= 0; i--) {
+      const pt = GMT.Particles[i];
+      pt.life -= dt;
+      pt.z += 22 * dt;
+      if (pt.life <= 0) GMT.Particles.splice(i, 1);
+    }
+
+    if (S.speed === 0) return;
+
+    updateWorkers(dt);
+
+    // 1 week = ~4.8 seconds at 1x
+    const weekSpeed = S.speed === 1 ? 0.21 : S.speed === 2 ? 0.45 : 0.92;
+    S.dayProgress += dt * weekSpeed;
+    if (S.dayProgress >= 1) {
+      S.dayProgress -= 1;
+      advanceWeek();
+    }
+  }
+
+  // Init pools on boot
+  refreshCandidates();
+  refreshContracts();
+
+  return {
+    tick,
+    buildRoom,
+    placeFurniture,
+    demolishAt,
+    hireCandidate,
+    assignStaff,
+    fireStaff,
+    trainStaff,
+    startResearch,
+    createEngine,
+    startContract,
+    startGameProject,
+    cancelActiveProject,
+    publishActiveGame,
+    upgradeStudioTier,
+    takeLoan,
+    repayLoan,
+    refreshCandidates,
+    refreshContracts
+  };
+})();
+
+
+// ===== renderer.js =====
+// GM Tycoon V1.1 - Sıcak Retro İzometrik Piksel Sanatı Canvas Renderer
+window.GMT = window.GMT || {};
+
+GMT.Renderer = (function() {
+  const TILE_W = 56;
+  const TILE_H = 28;
+
+  let canvas = null;
+  let ctx = null;
+  let camX = 0;
+  let camY = 0;
+  let zoom = 1.0;
+  let animTime = 0;
+
+  // Build tool state
+  const buildState = {
+    mode: null, // null | 'room' | 'furniture' | 'demolish'
+    roomType: 'dev',
+    furnType: 'desk',
+    hoverTx: -1,
+    hoverTy: -1,
+    dragStart: null, // { tx, ty }
+    dragEnd: null
+  };
+
+  function init(canvasEl) {
+    canvas = canvasEl;
+    ctx = canvas.getContext('2d');
+    resize();
+    centerCamera();
+  }
+
+  function resize() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function centerCamera() {
+    const gs = GMT.State.gridSize;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    // Fit entire isometric diamond comfortably
+    const isoWidth = gs * TILE_W + 120;
+    const isoHeight = gs * TILE_H + 165;
+    const usableH = Math.max(220, h - (h < 500 ? 78 : 110));
+    zoom = Math.max(0.45, Math.min(1.25, Math.min(w / isoWidth, usableH / isoHeight)));
+    camX = w / 2;
+    camY = h / 2 - (gs * TILE_H * zoom) / 2 + (h < 500 ? 16 : 24);
+  }
+
+  function gridToScreen(tx, ty) {
+    const sx = (tx - ty) * (TILE_W / 2) * zoom + camX;
+    const sy = (tx + ty) * (TILE_H / 2) * zoom + camY;
+    return { x: sx, y: sy };
+  }
+
+  function screenToGrid(sx, sy) {
+    const rx = (sx - camX) / zoom;
+    const ry = (sy - camY) / zoom;
+    const tx = Math.floor((rx / (TILE_W / 2) + ry / (TILE_H / 2)) / 2);
+    const ty = Math.floor((ry / (TILE_H / 2) - rx / (TILE_W / 2)) / 2);
+    return { tx, ty };
+  }
+
+  function pan(dx, dy) {
+    camX += dx;
+    camY += dy;
+  }
+
+  function setZoom(factor, pivotX = window.innerWidth / 2, pivotY = window.innerHeight / 2) {
+    const oldZoom = zoom;
+    zoom = Math.max(0.45, Math.min(2.0, zoom * factor));
+    const ratio = zoom / oldZoom;
+    camX = pivotX - (pivotX - camX) * ratio;
+    camY = pivotY - (pivotY - camY) * ratio;
+  }
+
+  function drawDiamond(tx, ty, fill, stroke = null, lineW = 1) {
+    const p = gridToScreen(tx, ty);
+    const hw = (TILE_W / 2) * zoom;
+    const hh = (TILE_H / 2) * zoom;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + hw, p.y + hh);
+    ctx.lineTo(p.x, p.y + hh * 2);
+    ctx.lineTo(p.x - hw, p.y + hh);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineW;
+      ctx.stroke();
+    }
+  }
+
+  function drawIsoBox(tx, ty, wFrac, dFrac, hPx, topCol, leftCol, rightCol, offsetX = 0, offsetY = 0) {
+    const cx = tx + 0.5 + offsetX;
+    const cy = ty + 0.5 + offsetY;
+    const pTop = gridToScreen(cx - wFrac / 2, cy - dFrac / 2);
+    const pR   = gridToScreen(cx + wFrac / 2, cy - dFrac / 2);
+    const pBot = gridToScreen(cx + wFrac / 2, cy + dFrac / 2);
+    const pL   = gridToScreen(cx - wFrac / 2, cy + dFrac / 2);
+    const hz = hPx * zoom;
+
+    // Left face
+    ctx.fillStyle = leftCol;
+    ctx.beginPath();
+    ctx.moveTo(pL.x, pL.y - hz);
+    ctx.lineTo(pBot.x, pBot.y - hz);
+    ctx.lineTo(pBot.x, pBot.y);
+    ctx.lineTo(pL.x, pL.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20,24,30,0.55)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Right face
+    ctx.fillStyle = rightCol;
+    ctx.beginPath();
+    ctx.moveTo(pBot.x, pBot.y - hz);
+    ctx.lineTo(pR.x, pR.y - hz);
+    ctx.lineTo(pR.x, pR.y);
+    ctx.lineTo(pBot.x, pBot.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Top face
+    ctx.fillStyle = topCol;
+    ctx.beginPath();
+    ctx.moveTo(pTop.x, pTop.y - hz);
+    ctx.lineTo(pR.x, pR.y - hz);
+    ctx.lineTo(pBot.x, pBot.y - hz);
+    ctx.lineTo(pL.x, pL.y - hz);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawStudioShell(gs) {
+    const pTop = gridToScreen(0, 0);
+    const pRight = gridToScreen(gs, 0);
+    const pBot = gridToScreen(gs, gs);
+    const pLeft = gridToScreen(0, gs);
+    const wallH = 66 * zoom;
+    const plinthH = 18 * zoom;
+
+    // Drop shadow under studio slab
+    ctx.fillStyle = 'rgba(10, 14, 18, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(pLeft.x - 6 * zoom, pLeft.y + plinthH + 8 * zoom);
+    ctx.lineTo(pBot.x, pBot.y + plinthH + 14 * zoom);
+    ctx.lineTo(pRight.x + 6 * zoom, pRight.y + plinthH + 8 * zoom);
+    ctx.lineTo(pTop.x, pTop.y + 10 * zoom);
+    ctx.closePath();
+    ctx.fill();
+
+    // Base plinth (warm concrete/wood foundation)
+    ctx.fillStyle = '#4e423a';
+    ctx.beginPath();
+    ctx.moveTo(pLeft.x, pLeft.y);
+    ctx.lineTo(pBot.x, pBot.y);
+    ctx.lineTo(pBot.x, pBot.y + plinthH);
+    ctx.lineTo(pLeft.x, pLeft.y + plinthH);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#3b312b';
+    ctx.beginPath();
+    ctx.moveTo(pBot.x, pBot.y);
+    ctx.lineTo(pRight.x, pRight.y);
+    ctx.lineTo(pRight.x, pRight.y + plinthH);
+    ctx.lineTo(pBot.x, pBot.y + plinthH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Back-Left Outer Brick Wall (x = 0, y: 0..gs)
+    ctx.fillStyle = '#9c684f';
+    ctx.beginPath();
+    ctx.moveTo(pTop.x, pTop.y - wallH);
+    ctx.lineTo(pLeft.x, pLeft.y - wallH);
+    ctx.lineTo(pLeft.x, pLeft.y);
+    ctx.lineTo(pTop.x, pTop.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#3d281e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Brick rows on back-left wall
+    ctx.strokeStyle = 'rgba(72, 42, 28, 0.35)';
+    ctx.lineWidth = 1;
+    for (let r = 1; r <= 4; r++) {
+      const hOff = (wallH / 5) * r;
+      ctx.beginPath();
+      ctx.moveTo(pTop.x, pTop.y - hOff);
+      ctx.lineTo(pLeft.x, pLeft.y - hOff);
+      ctx.stroke();
+    }
+
+    // Back-Right Outer Brick Wall (y = 0, x: 0..gs)
+    ctx.fillStyle = '#82533e';
+    ctx.beginPath();
+    ctx.moveTo(pTop.x, pTop.y - wallH);
+    ctx.lineTo(pRight.x, pRight.y - wallH);
+    ctx.lineTo(pRight.x, pRight.y);
+    ctx.lineTo(pTop.x, pTop.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#3d281e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Brick rows on back-right wall
+    ctx.strokeStyle = 'rgba(55, 30, 18, 0.35)';
+    ctx.lineWidth = 1;
+    for (let r = 1; r <= 4; r++) {
+      const hOff = (wallH / 5) * r;
+      ctx.beginPath();
+      ctx.moveTo(pTop.x, pTop.y - hOff);
+      ctx.lineTo(pRight.x, pRight.y - hOff);
+      ctx.stroke();
+    }
+
+    // Sunlit Retro Windows on back-left wall
+    for (let wy = 2; wy < gs - 1; wy += 4) {
+      const wA = gridToScreen(0, wy);
+      const wB = gridToScreen(0, wy + 1.8);
+      const topOff = 48 * zoom;
+      const botOff = 18 * zoom;
+      ctx.fillStyle = '#f5e1a4';
+      ctx.beginPath();
+      ctx.moveTo(wA.x, wA.y - topOff);
+      ctx.lineTo(wB.x, wB.y - topOff);
+      ctx.lineTo(wB.x, wB.y - botOff);
+      ctx.lineTo(wA.x, wA.y - botOff);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#573b2c';
+      ctx.lineWidth = Math.max(1.5, 2 * zoom);
+      ctx.stroke();
+      // Window cross muntins
+      const mx = (wA.x + wB.x) / 2;
+      const myT = (wA.y + wB.y) / 2 - topOff;
+      const myB = (wA.y + wB.y) / 2 - botOff;
+      ctx.beginPath();
+      ctx.moveTo(mx, myT); ctx.lineTo(mx, myB);
+      ctx.moveTo(wA.x, wA.y - (topOff + botOff) / 2);
+      ctx.lineTo(wB.x, wB.y - (topOff + botOff) / 2);
+      ctx.stroke();
+    }
+
+    // Top trim cap on outer walls
+    ctx.strokeStyle = '#c9a98d';
+    ctx.lineWidth = Math.max(2, 3.5 * zoom);
+    ctx.beginPath();
+    ctx.moveTo(pLeft.x, pLeft.y - wallH);
+    ctx.lineTo(pTop.x, pTop.y - wallH);
+    ctx.lineTo(pRight.x, pRight.y - wallH);
+    ctx.stroke();
+  }
+
+  function drawFloors(gs) {
+    for (let tx = 0; tx < gs; tx++) {
+      for (let ty = 0; ty < gs; ty++) {
+        const room = GMT.getRoomAt(tx, ty);
+        const checker = (tx + ty) % 2 === 0;
+        let fill = checker ? '#cbb69b' : '#c0aa8e';
+        let stroke = 'rgba(80, 62, 46, 0.16)';
+        if (room) {
+          const def = GMT.DATA.ROOM_TYPES[room.type];
+          fill = checker ? def.floorA : def.floorB;
+          stroke = 'rgba(40, 50, 60, 0.14)';
+        }
+        drawDiamond(tx, ty, fill, stroke, 1);
+      }
+    }
+  }
+
+  function drawRoomWallsBack(room) {
+    const def = GMT.DATA.ROOM_TYPES[room.type];
+    const pTL = gridToScreen(room.x, room.y);
+    const pTR = gridToScreen(room.x + room.w, room.y);
+    const pBL = gridToScreen(room.x, room.y + room.h);
+    const h = 24 * zoom;
+
+    // Back-left partition wall (x = room.x)
+    ctx.fillStyle = def.wallColor;
+    ctx.beginPath();
+    ctx.moveTo(pTL.x, pTL.y - h);
+    ctx.lineTo(pBL.x, pBL.y - h);
+    ctx.lineTo(pBL.x, pBL.y);
+    ctx.lineTo(pTL.x, pTL.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#1f2a33';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Back-right partition wall (y = room.y)
+    ctx.fillStyle = def.wallDark;
+    ctx.beginPath();
+    ctx.moveTo(pTL.x, pTL.y - h);
+    ctx.lineTo(pTR.x, pTR.y - h);
+    ctx.lineTo(pTR.x, pTR.y);
+    ctx.lineTo(pTL.x, pTL.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Label on back-right wall
+    const midX = (pTL.x + pTR.x) / 2;
+    const midY = (pTL.y + pTR.y) / 2 - h * 0.52;
+    ctx.save();
+    ctx.translate(midX, midY);
+    ctx.rotate(Math.atan2(pTR.y - pTL.y, pTR.x - pTL.x));
+    ctx.font = `900 ${Math.max(8, Math.round(10 * zoom))}px "Courier New", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillText(def.short, 1, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(def.short, 0, 0);
+    ctx.restore();
+  }
+
+  function drawRoomWallsFront(room) {
+    const def = GMT.DATA.ROOM_TYPES[room.type];
+    const pTR = gridToScreen(room.x + room.w, room.y);
+    const pBR = gridToScreen(room.x + room.w, room.y + room.h);
+    const pBL = gridToScreen(room.x, room.y + room.h);
+    const lowH = 8 * zoom;
+
+    // Low glass/trim front border so everything inside stays visible
+    ctx.strokeStyle = def.wallDark;
+    ctx.lineWidth = Math.max(2, 2.5 * zoom);
+    ctx.beginPath();
+    ctx.moveTo(pBL.x, pBL.y);
+    ctx.lineTo(pBR.x, pBR.y);
+    ctx.lineTo(pTR.x, pTR.y);
+    ctx.stroke();
+
+    // Translucent low divider pane on front-left edge
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath();
+    ctx.moveTo(pBL.x, pBL.y - lowH);
+    ctx.lineTo(pBR.x, pBR.y - lowH);
+    ctx.lineTo(pBR.x, pBR.y);
+    ctx.lineTo(pBL.x, pBL.y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawFurnitureItem(f, room) {
+    const { tx, ty, type } = f;
+    if (type === 'desk') {
+      // Warm wooden desk
+      drawIsoBox(tx, ty, 0.78, 0.56, 12, '#c89b6b', '#9e7448', '#7d5935', 0, -0.08);
+      // Retro CRT monitor on desk
+      const isWorking = GMT.State.staff.some(s => s.deskId === f.id && s.state === 'working');
+      const glow = isWorking ? (Math.sin(animTime * 7 + tx * 2) > 0 ? '#76f0ff' : '#58d4e8') : '#3b4f5e';
+      drawIsoBox(tx, ty, 0.34, 0.28, 12, '#e3dac9', '#b8ae9c', glow, 0, -0.18);
+      // Office chair
+      drawIsoBox(tx, ty, 0.34, 0.34, 8, '#465e73', '#2e4152', '#22313e', 0, 0.26);
+    } else if (type === 'plant') {
+      // Terracotta pot
+      drawIsoBox(tx, ty, 0.34, 0.34, 9, '#b86442', '#944a2d', '#733720');
+      // Leafy canopy
+      const p = gridToScreen(tx + 0.5, ty + 0.5);
+      const r = 10 * zoom;
+      ctx.fillStyle = '#3f874d';
+      ctx.beginPath(); ctx.arc(p.x, p.y - 16 * zoom, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#62b56e';
+      ctx.beginPath(); ctx.arc(p.x - 4 * zoom, p.y - 19 * zoom, r * 0.72, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7ad183';
+      ctx.beginPath(); ctx.arc(p.x + 3 * zoom, p.y - 21 * zoom, r * 0.58, 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'coffee') {
+      drawIsoBox(tx, ty, 0.62, 0.48, 14, '#a8764c', '#7d5434', '#5c3c24');
+      drawIsoBox(tx, ty, 0.28, 0.28, 11, '#d9534f', '#9e3330', '#333b42', 0, -0.05);
+      // Tiny steam pixel
+      const p = gridToScreen(tx + 0.5, ty + 0.5);
+      const stY = ((animTime * 14) % 10) * zoom;
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillRect(p.x - 2 * zoom, p.y - 28 * zoom - stY, 3 * zoom, 3 * zoom);
+    } else if (type === 'couch') {
+      drawIsoBox(tx, ty, 0.82, 0.52, 10, '#c76846', '#9e4c30', '#7a3720', 0, 0.05);
+      drawIsoBox(tx, ty, 0.82, 0.18, 17, '#d97b59', '#ad5739', '#8a4026', 0, -0.14);
+    } else if (type === 'arcade') {
+      drawIsoBox(tx, ty, 0.52, 0.48, 28, '#4e3c78', '#352757', '#251a40');
+      // Glowing arcade screen
+      const p = gridToScreen(tx + 0.5, ty + 0.5);
+      const blink = Math.floor(animTime * 4 + tx) % 2 === 0 ? '#ffcf4d' : '#ff6b9d';
+      ctx.fillStyle = blink;
+      ctx.fillRect(p.x + 2 * zoom, p.y - 22 * zoom, 7 * zoom, 8 * zoom);
+    } else if (type === 'server') {
+      drawIsoBox(tx, ty, 0.56, 0.52, 32, '#3d4c59', '#28343e', '#1c252d');
+      const p = gridToScreen(tx + 0.5, ty + 0.5);
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = (Math.floor(animTime * 5 + i + tx) % 2 === 0) ? '#5bf58b' : '#f4c95d';
+        ctx.fillRect(p.x + 2 * zoom, p.y - (26 - i * 5) * zoom, 3 * zoom, 2 * zoom);
+      }
+    } else if (type === 'ac') {
+      drawIsoBox(tx, ty, 0.54, 0.36, 16, '#e8e4dc', '#c7c2b8', '#a39e94');
+      const p = gridToScreen(tx + 0.5, ty + 0.5);
+      ctx.fillStyle = '#6ec6f5';
+      ctx.fillRect(p.x - 5 * zoom, p.y - 12 * zoom, 10 * zoom, 2.5 * zoom);
+    }
+  }
+
+  function drawWorker(emp) {
+    const p = gridToScreen(emp.x, emp.y);
+    const isWalking = emp.state === 'walking_rest' || emp.state === 'walking_work';
+    const isWorking = emp.state === 'working';
+    const bob = isWalking
+      ? Math.abs(Math.sin(animTime * 11 + emp.x)) * 4 * zoom
+      : isWorking
+      ? Math.sin(animTime * 8 + emp.x * 3) * 1.1 * zoom
+      : 0;
+
+    const baseY = p.y - (isWorking ? 5 * zoom : 0) - bob;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 2 * zoom, 8 * zoom, 4 * zoom, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs
+    ctx.fillStyle = '#2d3a47';
+    ctx.fillRect(p.x - 4.5 * zoom, baseY - 7 * zoom, 3.5 * zoom, 7 * zoom);
+    ctx.fillRect(p.x + 1 * zoom, baseY - 7 * zoom, 3.5 * zoom, 7 * zoom);
+
+    // Shirt / Torso
+    ctx.fillStyle = emp.shirt;
+    ctx.fillRect(p.x - 6 * zoom, baseY - 18 * zoom, 12 * zoom, 12 * zoom);
+    ctx.strokeStyle = '#182026';
+    ctx.lineWidth = Math.max(1, 1.2 * zoom);
+    ctx.strokeRect(p.x - 6 * zoom, baseY - 18 * zoom, 12 * zoom, 12 * zoom);
+
+    // Head
+    ctx.fillStyle = emp.skin;
+    ctx.fillRect(p.x - 5 * zoom, baseY - 27 * zoom, 10 * zoom, 9 * zoom);
+    ctx.strokeRect(p.x - 5 * zoom, baseY - 27 * zoom, 10 * zoom, 9 * zoom);
+
+    // Hair
+    ctx.fillStyle = emp.hair;
+    ctx.fillRect(p.x - 5.5 * zoom, baseY - 29 * zoom, 11 * zoom, 4.2 * zoom);
+
+    // Tiny pixel eyes
+    ctx.fillStyle = '#181818';
+    ctx.fillRect(p.x - 2.5 * zoom, baseY - 22.5 * zoom, 1.6 * zoom, 1.6 * zoom);
+    ctx.fillRect(p.x + 1.2 * zoom, baseY - 22.5 * zoom, 1.6 * zoom, 1.6 * zoom);
+
+    // Low energy warning bar above head
+    if (emp.energy < 45 || emp.state === 'resting') {
+      const bw = 20 * zoom;
+      const bh = 3.5 * zoom;
+      ctx.fillStyle = '#172028';
+      ctx.fillRect(p.x - bw / 2, baseY - 35 * zoom, bw, bh);
+      ctx.fillStyle = emp.energy < 25 ? '#e05a52' : '#69b578';
+      ctx.fillRect(p.x - bw / 2, baseY - 35 * zoom, bw * (emp.energy / 100), bh);
+    }
+
+    // Founder gold crown dot
+    if (emp.isFounder) {
+      ctx.fillStyle = '#f4c95d';
+      ctx.fillRect(p.x - 2 * zoom, baseY - 32 * zoom, 4 * zoom, 2.5 * zoom);
+    }
+  }
+
+  function drawBuildOverlay() {
+    if (!buildState.mode) return;
+    const gs = GMT.State.gridSize;
+
+    if (buildState.mode === 'room') {
+      let x1, y1, x2, y2;
+      if (buildState.dragStart && buildState.dragEnd) {
+        x1 = Math.min(buildState.dragStart.tx, buildState.dragEnd.tx);
+        y1 = Math.min(buildState.dragStart.ty, buildState.dragEnd.ty);
+        x2 = Math.max(buildState.dragStart.tx, buildState.dragEnd.tx);
+        y2 = Math.max(buildState.dragStart.ty, buildState.dragEnd.ty);
+      } else if (buildState.hoverTx >= 0 && buildState.hoverTx < gs && buildState.hoverTy >= 0 && buildState.hoverTy < gs) {
+        x1 = buildState.hoverTx; y1 = buildState.hoverTy;
+        x2 = x1 + 2; y2 = y1 + 2;
+      } else {
+        return;
+      }
+      const w = x2 - x1 + 1;
+      const h = y2 - y1 + 1;
+      const check = GMT.canPlaceRoom(x1, y1, w, h, buildState.roomType);
+      const fill = check.ok ? 'rgba(105, 181, 120, 0.52)' : 'rgba(224, 90, 82, 0.52)';
+      const stroke = check.ok ? '#8ef5a2' : '#ff948d';
+
+      for (let tx = x1; tx <= x2; tx++) {
+        for (let ty = y1; ty <= y2; ty++) {
+          if (tx >= 0 && tx < gs && ty >= 0 && ty < gs) {
+            drawDiamond(tx, ty, fill, stroke, 1.5);
+          }
+        }
+      }
+      const p = gridToScreen((x1 + x2 + 1) / 2, (y1 + y2 + 1) / 2);
+      const label = check.ok ? `${w}x${h} • ${GMT.fmtMoney(check.cost)}` : `${w}x${h} • ${check.reason}`;
+      ctx.font = '800 12px "Trebuchet MS", sans-serif';
+      const tw = ctx.measureText(label).width + 14;
+      ctx.fillStyle = 'rgba(20, 28, 36, 0.9)';
+      ctx.fillRect(p.x - tw / 2, p.y - 36, tw, 22);
+      ctx.strokeStyle = stroke;
+      ctx.strokeRect(p.x - tw / 2, p.y - 36, tw, 22);
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, p.x, p.y - 25);
+    } else if (buildState.mode === 'furniture') {
+      const { hoverTx, hoverTy } = buildState;
+      if (hoverTx < 0 || hoverTx >= gs || hoverTy < 0 || hoverTy >= gs) return;
+      const check = GMT.canPlaceFurniture(hoverTx, hoverTy, buildState.furnType);
+      drawDiamond(hoverTx, hoverTy,
+        check.ok ? 'rgba(105,181,120,0.55)' : 'rgba(224,90,82,0.55)',
+        check.ok ? '#a8ffb8' : '#ff9c96', 2);
+      const p = gridToScreen(hoverTx + 0.5, hoverTy + 0.5);
+      ctx.font = `${Math.round(18 * zoom)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(GMT.DATA.FURNITURE[buildState.furnType].icon, p.x, p.y - 10 * zoom);
+    } else if (buildState.mode === 'demolish') {
+      const { hoverTx, hoverTy } = buildState;
+      if (hoverTx < 0 || hoverTx >= gs || hoverTy < 0 || hoverTy >= gs) return;
+      drawDiamond(hoverTx, hoverTy, 'rgba(224, 90, 82, 0.55)', '#ff948d', 2);
+    }
+  }
+
+  function drawParticles() {
+    for (const pt of GMT.Particles) {
+      const p = gridToScreen(pt.tx, pt.ty);
+      const alpha = Math.min(1, pt.life / 0.5);
+      const y = p.y - pt.z * zoom;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = `900 ${Math.max(9, Math.round(10 * zoom))}px "Courier New", monospace`;
+      const tw = ctx.measureText(pt.text).width + 10;
+      const th = 16;
+      ctx.fillStyle = pt.bg;
+      ctx.strokeStyle = '#141c24';
+      ctx.lineWidth = 1.5;
+      const rx = p.x - tw / 2, ry = y - th / 2, rr = 4;
+      ctx.beginPath();
+      ctx.moveTo(rx + rr, ry);
+      ctx.lineTo(rx + tw - rr, ry);
+      ctx.quadraticCurveTo(rx + tw, ry, rx + tw, ry + rr);
+      ctx.lineTo(rx + tw, ry + th - rr);
+      ctx.quadraticCurveTo(rx + tw, ry + th, rx + tw - rr, ry + th);
+      ctx.lineTo(rx + rr, ry + th);
+      ctx.quadraticCurveTo(rx, ry + th, rx, ry + th - rr);
+      ctx.lineTo(rx, ry + rr);
+      ctx.quadraticCurveTo(rx, ry, rx + rr, ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = pt.color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pt.text, p.x, y + 0.5);
+      ctx.restore();
+    }
+  }
+
+  function render(dt) {
+    if (!ctx) return;
+    animTime += dt;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const gs = GMT.State.gridSize;
+
+    // Warm dark slate studio backdrop
+    const grad = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, Math.max(w, h) * 0.75);
+    grad.addColorStop(0, '#364554');
+    grad.addColorStop(1, '#1d2630');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    drawStudioShell(gs);
+    drawFloors(gs);
+
+    // Draw back partition walls of rooms
+    for (const r of GMT.State.rooms) {
+      drawRoomWallsBack(r);
+    }
+
+    // Painter's algorithm: depth-sort furniture + workers by (tx + ty)
+    const drawables = [];
+    for (const r of GMT.State.rooms) {
+      for (const f of r.furniture) {
+        drawables.push({ depth: f.tx + f.ty + 0.4, kind: 'furn', f, r });
+      }
+    }
+    for (const emp of GMT.State.staff) {
+      drawables.push({ depth: emp.x + emp.y + 0.55, kind: 'emp', emp });
+    }
+    drawables.sort((a, b) => a.depth - b.depth);
+
+    for (const d of drawables) {
+      if (d.kind === 'furn') drawFurnitureItem(d.f, d.r);
+      else drawWorker(d.emp);
+    }
+
+    // Front low cutaway walls of rooms
+    for (const r of GMT.State.rooms) {
+      drawRoomWallsFront(r);
+    }
+
+    drawBuildOverlay();
+    drawParticles();
+  }
+
+  return {
+    init,
+    resize,
+    centerCamera,
+    gridToScreen,
+    screenToGrid,
+    pan,
+    setZoom,
+    render,
+    buildState
+  };
+})();
+
+
+// ===== ui.js =====
+// GM Tycoon V1.1 - Yatay (Landscape) Sıfır Kaydırmalı Arayüz & Şirket Kuruluş Yöneticisi
+window.GMT = window.GMT || {};
+
+GMT.UI = (function() {
+  let currentModal = null;
+  let currentTab = null;
+  let modalPage = 0;
+
+  // Startup / Settings identity draft
+  let setupDraft = {
+    studioName: 'GM Stüdyo',
+    founderName: 'Kurucu',
+    studioLogo: 'gamepad'
+  };
+
+  // Game wizard temporary state
+  let wiz = {
+    title: '',
+    genreId: 'rpg',
+    theme: 'Fantezi',
+    audience: 'teen',
+    sizeId: 'small',
+    platformId: 'pc',
+    publisherId: 'self',
+    engineId: '',
+    sliders: { gameplay: 35, graphics: 25, sound: 20, tech: 20 }
+  };
+
+  function el(id) { return document.getElementById(id); }
+  function isShort() { return window.innerHeight < 520; }
+
+  function paginate(arr, pageSize) {
+    const totalPages = Math.max(1, Math.ceil(arr.length / pageSize));
+    if (modalPage >= totalPages) modalPage = totalPages - 1;
+    if (modalPage < 0) modalPage = 0;
+    const start = modalPage * pageSize;
+    return {
+      slice: arr.slice(start, start + pageSize),
+      page: modalPage,
+      totalPages
+    };
+  }
+
+  function renderPagerHTML(page, totalPages) {
+    if (totalPages <= 1) return '';
+    return `
+      <div class="pager">
+        <button class="retro-btn sm" ${page <= 0 ? 'disabled' : ''} onclick="GMT.UI.changePage(-1)">◀</button>
+        <span>${page + 1} / ${totalPages}</span>
+        <button class="retro-btn sm" ${page >= totalPages - 1 ? 'disabled' : ''} onclick="GMT.UI.changePage(1)">▶</button>
+      </div>
+    `;
+  }
+
+  function changePage(delta) {
+    modalPage += delta;
+    GMT.Audio.click();
+    renderModal();
+  }
+
+  function toast(msg, type = 'info') {
+    const stack = el('toast-stack');
+    if (!stack) return;
+    const item = document.createElement('div');
+    item.className = `toast-item ${type}`;
+    item.textContent = msg;
+    stack.appendChild(item);
+    while (stack.children.length > 3) stack.removeChild(stack.firstChild);
+    setTimeout(() => {
+      if (item.parentNode) item.parentNode.removeChild(item);
+    }, 3600);
+  }
+
+  function updateStudioBadge() {
+    const S = GMT.State;
+    const logo = GMT.getLogoObj(S.studioLogo);
+    const slot = el('hud-logo-slot');
+    if (slot) slot.innerHTML = logo.svg;
+    const nameEl = el('hud-studio-name');
+    if (nameEl) nameEl.textContent = S.studioName || 'GM Stüdyo';
+    const subEl = el('hud-founder-name');
+    if (subEl) subEl.textContent = S.founderName || 'Kurucu';
+  }
+
+  function updateHUD() {
+    const S = GMT.State;
+    updateStudioBadge();
+
+    const cashEl = el('hud-cash');
+    cashEl.textContent = GMT.fmtMoney(S.cash);
+    cashEl.className = 'val-cash' + (S.cash < 0 ? ' negative' : '');
+
+    const netSign = S.lastMonthNet >= 0 ? '+' : '';
+    el('hud-net').textContent = `(${netSign}${GMT.fmtShort(S.lastMonthNet)}/ay)`;
+    el('hud-fans').textContent = S.fans.toLocaleString('tr-TR');
+    el('hud-date').textContent = `${S.year} • A${S.month} H${S.week}`;
+
+    [0, 1, 2, 3].forEach(sp => {
+      const b = el(`spd-${sp}`);
+      if (b) b.classList.toggle('active', S.speed === sp);
+    });
+
+    updateProjectCard();
+    updateSalesCard();
+  }
+
+  function updateProjectCard() {
+    const S = GMT.State;
+    const card = el('project-card');
+    const p = S.activeProject;
+    const res = S.activeResearch;
+
+    if (!p && !res) {
+      card.classList.remove('show');
+      return;
+    }
+    card.classList.add('show');
+
+    let html = '';
+    if (p) {
+      const pct = Math.min(100, Math.round((p.workDone / p.workNeeded) * 100));
+      if (p.kind === 'contract') {
+        html += `
+          <div class="proj-header">
+            <div>
+              <div class="proj-label">📋 KONTRAT</div>
+              <div class="proj-title">${GMT.escHTML(p.title)}</div>
+            </div>
+            <span class="badge gold">${p.weeksLeft}h</span>
+          </div>
+          <div class="proj-sub">Ödül: ${GMT.fmtMoney(p.reward)}</div>
+          <div class="progress-wrap">
+            <div class="progress-fill" style="width:${pct}%"></div>
+            <div class="progress-text">${pct}%</div>
+          </div>
+          <div class="proj-actions">
+            <button class="retro-btn danger" onclick="GMT.Engine.cancelActiveProject()">İptal Et</button>
+          </div>
+        `;
+      } else {
+        const gObj = GMT.DATA.GENRES.find(g => g.id === p.genreId);
+        const phase = p.readyToPublish ? 'YAYIN HAZIR' : pct < 25 ? 'ÖN TASARIM' : pct < 80 ? 'ÜRETİM' : 'CİLA & TEST';
+        const maxBar = Math.max(40, p.gameplay, p.graphics, p.sound, p.tech);
+        html += `
+          <div class="proj-header">
+            <div>
+              <div class="proj-label">🎮 ${phase}</div>
+              <div class="proj-title">${GMT.escHTML(p.title)}</div>
+            </div>
+          </div>
+          <div class="proj-sub">${gObj ? gObj.name : ''} / ${p.theme}</div>
+          <div class="progress-wrap">
+            <div class="progress-fill" style="width:${pct}%; ${p.readyToPublish ? 'background:linear-gradient(90deg,#4ea860,#7ee390);' : ''}"></div>
+            <div class="progress-text">${pct}%</div>
+          </div>
+          <div class="stat-mini-row">
+            <span>Oynanış</span>
+            <div class="stat-mini-bar"><div class="stat-mini-fill" style="width:${Math.min(100, (p.gameplay / maxBar) * 100)}%; background:#5da3d9;"></div></div>
+            <span class="stat-mini-val">${Math.round(p.gameplay)}</span>
+          </div>
+          <div class="stat-mini-row">
+            <span>Grafik</span>
+            <div class="stat-mini-bar"><div class="stat-mini-fill" style="width:${Math.min(100, (p.graphics / maxBar) * 100)}%; background:#d9759f;"></div></div>
+            <span class="stat-mini-val">${Math.round(p.graphics)}</span>
+          </div>
+          <div class="stat-mini-row">
+            <span>Ses</span>
+            <div class="stat-mini-bar"><div class="stat-mini-fill" style="width:${Math.min(100, (p.sound / maxBar) * 100)}%; background:#52b8ae;"></div></div>
+            <span class="stat-mini-val">${Math.round(p.sound)}</span>
+          </div>
+          <div class="stat-mini-row">
+            <span>Teknik</span>
+            <div class="stat-mini-bar"><div class="stat-mini-fill" style="width:${Math.min(100, (p.tech / maxBar) * 100)}%; background:#8c9ef2;"></div></div>
+            <span class="stat-mini-val">${Math.round(p.tech)}</span>
+          </div>
+          <div class="stat-mini-row">
+            <span style="color:#ff948d;">🐞 Hata</span>
+            <div class="stat-mini-bar"><div class="stat-mini-fill" style="width:${Math.min(100, p.bugs * 6)}%; background:#e05a52;"></div></div>
+            <span class="stat-mini-val" style="color:${p.bugs > 0 ? '#ff8078' : '#7ee390'}">${p.bugs}</span>
+          </div>
+          <div class="proj-actions">
+            ${p.readyToPublish
+              ? `<button class="retro-btn primary" onclick="GMT.Engine.publishActiveGame()">🚀 Yayınla!</button>`
+              : `<button class="retro-btn danger" onclick="if(confirm('Projeyi iptal etmek istiyor musun?')) GMT.Engine.cancelActiveProject()">İptal</button>`
+            }
+          </div>
+        `;
+      }
+    }
+
+    if (res) {
+      const tech = GMT.DATA.TECHNOLOGIES.find(t => t.id === res.techId);
+      const rPct = Math.min(100, Math.round((res.progress / res.needed) * 100));
+      html += `
+        <div style="${p ? 'margin-top:5px; padding-top:5px; border-top:1px dashed rgba(255,255,255,0.18);' : ''}">
+          <div class="proj-label" style="color:#c9a6ff;">🔬 ${tech ? tech.name : ''}</div>
+          <div class="progress-wrap" style="margin-top:3px; margin-bottom:0;">
+            <div class="progress-fill" style="width:${rPct}%; background:linear-gradient(90deg,#7c56b8,#b48ef2);"></div>
+            <div class="progress-text">${rPct}%</div>
+          </div>
+        </div>
+      `;
+    }
+
+    card.innerHTML = html;
+  }
+
+  function updateSalesCard() {
+    const card = el('sales-card');
+    const active = GMT.State.releasedGames.filter(g => g.onMarket).slice(0, 3);
+    if (!active.length) {
+      card.classList.remove('show');
+      return;
+    }
+    card.classList.add('show');
+    let html = '<div class="sales-title">📈 Haftalık Satışlar</div>';
+    for (const g of active) {
+      html += `
+        <div class="sales-row">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:108px;">${GMT.escHTML(g.title)}</span>
+          <span style="color:#8be29a;font-family:var(--font-pixel);font-weight:700;">${GMT.fmtShort(g.totalRevenue)}</span>
+        </div>
+      `;
+    }
+    card.innerHTML = html;
+  }
+
+  // Build Mode Helpers
+  function setBuildMode(mode, subId = null) {
+    const bs = GMT.Renderer.buildState;
+    bs.mode = mode;
+    bs.dragStart = null;
+    bs.dragEnd = null;
+    if (mode === 'room' && subId) bs.roomType = subId;
+    if (mode === 'furniture' && subId) bs.furnType = subId;
+
+    const canvas = el('gameCanvas');
+    canvas.classList.toggle('build-cursor', !!mode);
+
+    const banner = el('build-banner');
+    if (!mode) {
+      banner.classList.remove('show');
+    } else {
+      let text = '';
+      if (mode === 'room') {
+        const rd = GMT.DATA.ROOM_TYPES[bs.roomType];
+        text = `🏗️ ${rd.name} (${GMT.fmtMoney(rd.costPerTile)}/kare): Haritada sürükle veya 2 köşeye dokun`;
+      } else if (mode === 'furniture') {
+        const fd = GMT.DATA.FURNITURE[bs.furnType];
+        text = `${fd.icon} ${fd.name} (${GMT.fmtMoney(fd.cost)}): Uygun bir odanın içine tıkla/dokun`;
+      } else if (mode === 'demolish') {
+        text = `💥 Yıkım Modu: Kaldırmak istediğin eşya veya odaya tıkla (%50 iade)`;
+      }
+      el('build-hint-text').textContent = text;
+      banner.classList.add('show');
+      closeModal();
+    }
+  }
+
+  function openSetupModal() {
+    const S = GMT.State;
+    setupDraft = {
+      studioName: S.studioName || 'GM Stüdyo',
+      founderName: S.founderName || 'Kurucu',
+      studioLogo: S.studioLogo || 'gamepad'
+    };
+    currentModal = 'setup';
+    currentTab = null;
+    modalPage = 0;
+    renderModal();
+    el('modal-backdrop').classList.add('open');
+  }
+
+  function openModal(type, tab = null) {
+    if (currentModal === 'setup' && !GMT.State.setupComplete) return;
+    GMT.Audio.click();
+    setBuildMode(null);
+    if (currentModal !== type || currentTab !== tab) modalPage = 0;
+    currentModal = type;
+    currentTab = tab;
+    if (type === 'settings') {
+      setupDraft = {
+        studioName: GMT.State.studioName,
+        founderName: GMT.State.founderName,
+        studioLogo: GMT.State.studioLogo
+      };
+    }
+    renderModal();
+    el('modal-backdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    if (currentModal === 'setup' && !GMT.State.setupComplete) return;
+    currentModal = null;
+    el('modal-backdrop').classList.remove('open');
+  }
+
+  function setFooter(leftHTML = '', rightHTML = '') {
+    el('modal-footer').innerHTML = `
+      <div class="footer-left">${leftHTML}</div>
+      <div class="footer-right">${rightHTML || `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`}</div>
+    `;
+  }
+
+  function renderModal() {
+    if (!currentModal) return;
+    const titleEl = el('modal-title');
+    const tabsEl = el('modal-header-tabs');
+    const closeBtn = el('modal-close-btn');
+    const bodyEl = el('modal-body');
+
+    tabsEl.innerHTML = '';
+    closeBtn.style.display = (currentModal === 'setup' && !GMT.State.setupComplete) ? 'none' : 'inline-flex';
+    setFooter('', `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+
+    if (currentModal === 'setup') renderSetupModal(titleEl, bodyEl);
+    else if (currentModal === 'build') renderBuildModal(titleEl, tabsEl, bodyEl);
+    else if (currentModal === 'project') renderProjectModal(titleEl, tabsEl, bodyEl);
+    else if (currentModal === 'engines') renderEnginesModal(titleEl, bodyEl);
+    else if (currentModal === 'staff') renderStaffModal(titleEl, tabsEl, bodyEl);
+    else if (currentModal === 'market') renderMarketModal(titleEl, tabsEl, bodyEl);
+    else if (currentModal === 'finance') renderFinanceModal(titleEl, bodyEl);
+    else if (currentModal === 'settings') renderSettingsModal(titleEl, bodyEl);
+    else if (currentModal === 'room_info') renderRoomInfoModal(titleEl, bodyEl);
+  }
+
+  // =========================================================
+  // 0. STARTUP STUDIO SETUP MODAL (Zero Scroll Landscape)
+  // =========================================================
+  function renderSetupModal(titleEl, bodyEl) {
+    titleEl.innerHTML = '🏢 GM Tycoon — Oyun Stüdyonu Kur';
+    const selLogo = GMT.getLogoObj(setupDraft.studioLogo);
+
+    bodyEl.innerHTML = `
+      <div class="split-2-wide-right">
+        <div class="info-card" style="justify-content:space-between;gap:7px;">
+          <div class="form-group">
+            <label>🏢 Oyun Şirketi İsmi</label>
+            <input class="retro-input" id="setup-studio-name" maxlength="24" placeholder="Örn: Piksel Efsane" value="${GMT.escHTML(setupDraft.studioName)}" oninput="GMT.UI.setSetupField('studioName', this.value)" />
+          </div>
+          <div class="form-group">
+            <label>👤 Kendi İsmin (Kurucu)</label>
+            <input class="retro-input" id="setup-founder-name" maxlength="22" placeholder="Örn: Muhammed" value="${GMT.escHTML(setupDraft.founderName)}" oninput="GMT.UI.setSetupField('founderName', this.value)" />
+          </div>
+          <div class="studio-preview-banner">
+            <div class="studio-preview-logo" id="setup-prev-logo">${selLogo.svg}</div>
+            <div style="min-width:0;">
+              <div style="font-size:10px;color:var(--gold);font-weight:800;letter-spacing:0.6px;">STÜDYO ÖNİZLEMESİ</div>
+              <div id="setup-prev-studio" style="font-size:15px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${GMT.escHTML(setupDraft.studioName || 'GM Stüdyo')}</div>
+              <div id="setup-prev-founder" style="font-size:11px;color:var(--cream-dim);">Kurucu: ${GMT.escHTML(setupDraft.founderName || 'Kurucu')} • 1980</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-card" style="justify-content:space-between;">
+          <div>
+            <div class="card-title" style="margin-bottom:5px;"><span>🎨 Şirket Logonu Seç</span><span class="badge gold">${selLogo.name}</span></div>
+            <div class="grid-5">
+              ${GMT.DATA.LOGOS.map(lg => `
+                <div class="logo-option ${setupDraft.studioLogo === lg.id ? 'selected' : ''}" onclick="GMT.UI.setSetupField('studioLogo', '${lg.id}', true)">
+                  <div class="logo-svg">${lg.svg}</div>
+                  <div class="logo-name">${lg.name}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="status-strip" style="border-color:var(--blue);margin-top:4px;">
+            <span>✨ <b>${selLogo.name}:</b> ${selLogo.desc}</span>
+          </div>
+          <div class="card-desc" style="color:#9db6c9;">
+            1980 yılında <b>Başlangıç Garajı</b> ve <b>$32.000</b> sermaye ile oyun sektörüne adım atacaksın. İlk oyununu yap, odalar inşa et ve zirveye çık!
+          </div>
+        </div>
+      </div>
+    `;
+
+    setFooter(
+      `<span class="card-desc">Şirket adını, kurucu ismini ve logonu daha sonra Ayarlar'dan da değiştirebilirsin.</span>`,
+      `<button class="retro-btn primary" style="padding:7px 16px;font-size:13px;" onclick="GMT.UI.finishSetup()">🚀 Stüdyoyu Kur ve Başla</button>`
+    );
+  }
+
+  function setSetupField(key, val, rerender = false) {
+    setupDraft[key] = val;
+    if (rerender) {
+      GMT.Audio.click();
+      renderModal();
+      return;
+    }
+    const ps = el('setup-prev-studio');
+    if (ps) ps.textContent = setupDraft.studioName.trim() || 'GM Stüdyo';
+    const pf = el('setup-prev-founder');
+    if (pf) pf.textContent = `Kurucu: ${setupDraft.founderName.trim() || 'Kurucu'} • 1980`;
+  }
+
+  function finishSetup() {
+    GMT.applyStudioIdentity(setupDraft.studioName, setupDraft.founderName, setupDraft.studioLogo);
+    GMT.State.speed = 1;
+    GMT.saveGame(true);
+    GMT.Audio.fanfare();
+    currentModal = null;
+    el('modal-backdrop').classList.remove('open');
+    updateHUD();
+    toast(`${GMT.State.studioName} kuruldu! Bol şans ${GMT.State.founderName}!`, 'good');
+  }
+
+  // =========================================================
+  // 1. BUILD MODAL (Zero Scroll Landscape)
+  // =========================================================
+  function renderBuildModal(titleEl, tabsEl, bodyEl) {
+    const tab = currentTab || 'rooms';
+    titleEl.innerHTML = '🔨 İnşa Et';
+    tabsEl.innerHTML = `
+      <button class="retro-btn ${tab==='rooms'?'active':''}" onclick="GMT.UI.openModal('build','rooms')">🏠 Odalar</button>
+      <button class="retro-btn ${tab==='furniture'?'active':''}" onclick="GMT.UI.openModal('build','furniture')">🪑 Eşyalar</button>
+      <button class="retro-btn ${tab==='expand'?'active':''}" onclick="GMT.UI.openModal('build','expand')">📐 Genişlet & Yık</button>
+    `;
+
+    if (tab === 'rooms') {
+      const rooms = Object.values(GMT.DATA.ROOM_TYPES);
+      bodyEl.innerHTML = `
+        <div class="grid-4">
+          ${rooms.map(r => `
+            <div class="info-card">
+              <div class="card-title"><span>${r.icon} ${r.name}</span></div>
+              <div><span class="badge gold">${GMT.fmtMoney(r.costPerTile)} / kare</span> <span class="badge">Min ${r.minW}x${r.minH}</span></div>
+              <div class="card-desc">${r.desc}</div>
+              <div class="card-desc" style="color:#8be29a;">✓ 1 başlangıç eşyası hediye</div>
+              <button class="retro-btn primary" style="margin-top:auto;" onclick="GMT.UI.setBuildMode('room','${r.id}')">Oda Çiz</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (tab === 'furniture') {
+      const items = Object.values(GMT.DATA.FURNITURE);
+      const pageSize = window.innerHeight < 460 ? 4 : 8;
+      const pg = paginate(items, pageSize);
+      bodyEl.innerHTML = `
+        <div class="grid-4">
+          ${pg.slice.map(f => {
+            const roomNames = f.rooms.map(id => GMT.DATA.ROOM_TYPES[id].short).join(', ');
+            return `
+              <div class="info-card">
+                <div class="card-title"><span>${f.icon} ${f.name}</span><span class="badge gold">${GMT.fmtMoney(f.cost)}</span></div>
+                <div class="card-desc">${f.desc}</div>
+                <div class="card-desc" style="color:#9db6c9;font-size:10px;">${roomNames}</div>
+                <button class="retro-btn primary sm" style="margin-top:auto;" onclick="GMT.UI.setBuildMode('furniture','${f.id}')">Yerleştir</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    } else {
+      const S = GMT.State;
+      const curTier = GMT.DATA.STUDIO_TIERS[S.studioTier];
+      const nextTier = GMT.DATA.STUDIO_TIERS[S.studioTier + 1];
+      bodyEl.innerHTML = `
+        <div class="split-2">
+          <div class="info-card" style="justify-content:space-between;">
+            <div>
+              <div class="card-title"><span>💥 Yıkım ve Eşya Kaldırma</span><span class="badge red">%50 İade</span></div>
+              <div class="card-desc" style="margin-top:5px;">Haritada bir eşyaya tıklayarak tek tek kaldırabilir, boş oda zeminine tıklayarak tüm odayı yıkabilirsin. Harcanan tutarın yarısı kasana geri döner.</div>
+            </div>
+            <button class="retro-btn danger" style="align-self:flex-start;margin-top:8px;" onclick="GMT.UI.setBuildMode('demolish')">💥 Yıkım Modunu Aç</button>
+          </div>
+          <div class="info-card" style="justify-content:space-between;">
+            <div>
+              <div class="card-title"><span>🏢 ${curTier.name} (${curTier.gridSize}x${curTier.gridSize})</span><span class="badge blue">Kira ${GMT.fmtMoney(curTier.rent)}/ay</span></div>
+              <div class="card-desc" style="margin-top:5px;">
+                ${nextTier
+                  ? `Bir sonraki seviye: <b>${nextTier.name}</b> — <b>${nextTier.gridSize}x${nextTier.gridSize}</b> geniş stüdyo alanı (Aylık Kira: ${GMT.fmtMoney(nextTier.rent)}).`
+                  : `<span style="color:var(--green);">En büyük stüdyo katına (20x20) ulaştın!</span>`
+                }
+              </div>
+            </div>
+            ${nextTier
+              ? `<button class="retro-btn gold" style="align-self:flex-start;margin-top:8px;" onclick="if(GMT.Engine.upgradeStudioTier()) GMT.UI.renderModal()">🏢 Stüdyoyu Genişlet (${GMT.fmtMoney(nextTier.cost)})</button>`
+              : `<span class="badge green" style="align-self:flex-start;">✓ Maksimum Kat</span>`
+            }
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================
+  // 2. PROJECT MODAL — 3-Column Horizontal Cockpit (Zero Scroll!)
+  // =========================================================
+  function renderProjectModal(titleEl, tabsEl, bodyEl) {
+    const tab = currentTab || 'game';
+    const S = GMT.State;
+    titleEl.innerHTML = '🎮 Proje Merkezi';
+    tabsEl.innerHTML = `
+      <button class="retro-btn ${tab==='game'?'active':''}" onclick="GMT.UI.openModal('project','game')">🎮 Yeni Oyun</button>
+      <button class="retro-btn ${tab==='contracts'?'active':''}" onclick="GMT.UI.openModal('project','contracts')">📋 Kontratlar (${S.contracts.length})</button>
+      <button class="retro-btn ${tab==='rd'?'active':''}" onclick="GMT.UI.openModal('project','rd')">🔬 Ar-Ge</button>
+    `;
+
+    if (tab === 'game') {
+      if (S.activeProject) {
+        bodyEl.innerHTML = `
+          <div class="info-card" style="text-align:center;padding:18px;">
+            <div class="card-title" style="justify-content:center;">⚠️ Aktif Proje Devam Ediyor: ${GMT.escHTML(S.activeProject.title)}</div>
+            <div class="card-desc">Yeni bir oyun geliştirmeye başlamadan önce sağ alttaki mevcut projeyi tamamlamalısın.</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (!wiz.title) wiz.title = GMT.randomGameName();
+      if (!wiz.engineId || !S.engines.some(e => e.id === wiz.engineId)) wiz.engineId = S.engines[S.engines.length - 1].id;
+      const activePlats = GMT.getActivePlatforms();
+      if (!activePlats.some(p => p.id === wiz.platformId)) wiz.platformId = 'pc';
+
+      const sizeObj = GMT.DATA.GAME_SIZES.find(g => g.id === wiz.sizeId);
+      const platObj = GMT.DATA.PLATFORMS.find(p => p.id === wiz.platformId);
+      const pubObj = GMT.DATA.PUBLISHERS.find(p => p.id === wiz.publisherId);
+      const netUpfront = sizeObj.cost + platObj.license - pubObj.advance;
+
+      const comboKey = `${wiz.genreId}|${wiz.theme}`;
+      const knownSyn = S.discoveredCombos[comboKey];
+      const synBadge = knownSyn === 'great' ? '<span class="badge green">⭐ Harika</span>'
+        : knownSyn === 'good' ? '<span class="badge blue">👍 İyi</span>'
+        : knownSyn === 'bad' ? '<span class="badge red">⚠️ Zayıf</span>'
+        : knownSyn === 'neutral' ? '<span class="badge">Normal</span>'
+        : '<span class="badge">❓ Yeni</span>';
+
+      const sSum = wiz.sliders.gameplay + wiz.sliders.graphics + wiz.sliders.sound + wiz.sliders.tech || 100;
+
+      bodyEl.innerHTML = `
+        <div class="split-3">
+          <!-- SÜTUN 1: TEMEL KİMLİK -->
+          <div class="info-card" style="justify-content:space-between;">
+            <div class="form-group">
+              <label>Oyun Adı</label>
+              <div style="display:flex;gap:4px;">
+                <input class="retro-input" style="flex:1;" id="wiz-title" value="${GMT.escHTML(wiz.title)}" oninput="GMT.UI.setWiz('title',this.value)" />
+                <button class="retro-btn sm" onclick="GMT.UI.setWiz('title',GMT.randomGameName(),true)" title="Rastgele Ad">🎲</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Tür</label>
+              <select class="retro-select" onchange="GMT.UI.setWiz('genreId',this.value,true)">
+                ${GMT.DATA.GENRES.map(g => `<option value="${g.id}" ${wiz.genreId===g.id?'selected':''}>${g.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label><span>Tema</span> ${synBadge}</label>
+              <select class="retro-select" onchange="GMT.UI.setWiz('theme',this.value,true)">
+                ${GMT.DATA.THEMES.map(t => `<option value="${t}" ${wiz.theme===t?'selected':''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Oyun Boyutu</label>
+              <select class="retro-select" onchange="GMT.UI.setWiz('sizeId',this.value,true)">
+                ${GMT.DATA.GAME_SIZES.map(sz => {
+                  const locked = sz.reqTech && !S.unlockedTech.includes(sz.reqTech);
+                  return `<option value="${sz.id}" ${wiz.sizeId===sz.id?'selected':''} ${locked?'disabled':''}>${sz.name} (${GMT.fmtShort(sz.cost)})${locked?' 🔒':''}</option>`;
+                }).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- SÜTUN 2: TEKNİK & ODAK KAYDIRICILARI -->
+          <div class="info-card" style="justify-content:space-between;">
+            <div class="form-group">
+              <label>Platform (Pazar Payı)</label>
+              <select class="retro-select" onchange="GMT.UI.setWiz('platformId',this.value,true)">
+                ${activePlats.map(p => `<option value="${p.id}" ${wiz.platformId===p.id?'selected':''}>${p.icon} ${p.name} (%${p.share} • ${GMT.fmtShort(p.license)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Motor</label>
+                <select class="retro-select" onchange="GMT.UI.setWiz('engineId',this.value,true)">
+                  ${S.engines.map(e => `<option value="${e.id}" ${wiz.engineId===e.id?'selected':''}>${GMT.escHTML(e.name)} (K:${e.quality})</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Hedef Kitle</label>
+                <select class="retro-select" onchange="GMT.UI.setWiz('audience',this.value,true)">
+                  ${GMT.DATA.AUDIENCES.map(a => `<option value="${a.id}" ${wiz.audience===a.id?'selected':''}>${a.name}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:10px;font-weight:800;color:var(--gold);">Geliştirme Odak Dağılımı</div>
+              ${[
+                ['gameplay', '🎮 Oynanış'],
+                ['graphics', '🎨 Grafik'],
+                ['sound', '🎵 Ses'],
+                ['tech', '🧠 Teknik']
+              ].map(([k, lbl]) => {
+                const pct = Math.round((wiz.sliders[k] / sSum) * 100);
+                return `
+                  <div class="slider-row">
+                    <label>${lbl}</label>
+                    <input type="range" min="5" max="60" value="${wiz.sliders[k]}" oninput="GMT.UI.setWizSlider('${k}',this.value)" />
+                    <span class="slider-val" id="slv-${k}">%${pct}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- SÜTUN 3: YAYINCI SEÇİMİ -->
+          <div class="info-card" style="justify-content:space-between;">
+            <div style="font-size:11px;font-weight:800;color:var(--gold);">Yayıncı Anlaşması</div>
+            <div class="grid-2">
+              ${GMT.DATA.PUBLISHERS.map(pub => {
+                const locked = S.fans < pub.minFans;
+                const sel = wiz.publisherId === pub.id;
+                return `
+                  <div class="info-card ${sel?'selected':''}" style="padding:6px;background:#1a252e;cursor:${locked?'not-allowed':'pointer'};opacity:${locked?0.45:1};" onclick="${locked?'':`GMT.UI.setWiz('publisherId','${pub.id}',true)`}">
+                    <div class="card-title" style="font-size:10.5px;">${pub.name}</div>
+                    <div class="card-desc" style="font-size:9.5px;">Pay %${Math.round(pub.cut*100)} • +${pub.hype} Hype</div>
+                    <div class="card-desc" style="font-size:9.5px;color:#8be29a;">Avans: ${GMT.fmtShort(pub.advance)}</div>
+                    ${locked ? `<span class="badge red" style="font-size:8.5px;">🔒 ${pub.minFans} Hayran</span>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="status-strip" style="border-color:var(--panel-highlight);font-size:10.5px;">
+              <span>💰 Maliyet: <b>${GMT.fmtShort(sizeObj.cost + platObj.license)}</b></span>
+              <span>🔥 Hype: <b>+${pubObj.hype}</b></span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      setFooter(
+        `<span style="font-size:12px;color:var(--cream-dim);">Başlangıç Ödemesi: <b style="color:${netUpfront<=0?'var(--green)':'var(--gold)'};">${netUpfront <= 0 ? '+' + GMT.fmtMoney(Math.abs(netUpfront)) + ' (Avans)' : GMT.fmtMoney(netUpfront)}</b></span>`,
+        `<button class="retro-btn" onclick="GMT.UI.closeModal()">İptal</button>
+         <button class="retro-btn primary" onclick="GMT.UI.submitGameWizard()">🚀 Geliştirmeyi Başlat</button>`
+      );
+    } else if (tab === 'contracts') {
+      bodyEl.innerHTML = `
+        <div class="grid-4">
+          ${S.contracts.map(c => `
+            <div class="info-card">
+              <div class="card-title"><span>📋 ${c.title}</span></div>
+              <div><span class="badge green">Ödül ${GMT.fmtMoney(c.reward)}</span></div>
+              <div class="card-desc">Süre: <b>${c.deadlineWeeks} Hafta</b> • İş Yükü: ${c.work}</div>
+              <div class="card-desc" style="color:#ff948d;">Gecikme Cezası: ${GMT.fmtMoney(c.penalty)}</div>
+              <button class="retro-btn primary sm" style="margin-top:auto;" ${S.activeProject?'disabled':''} onclick="if(GMT.Engine.startContract('${c.id}')) GMT.UI.closeModal()">Kontratı Al</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (tab === 'rd') {
+      const hasRdRoom = S.rooms.some(r => r.type === 'rd');
+      const hasRdStaff = S.staff.some(st => S.rooms.some(r => r.id === st.roomId && r.type === 'rd'));
+      const techs = GMT.DATA.TECHNOLOGIES.filter(t => t.year <= S.year + 1);
+      const pageSize = isShort() ? 4 : 8;
+      const pg = paginate(techs, pageSize);
+
+      let statusHTML = '';
+      if (!hasRdRoom || !hasRdStaff) {
+        statusHTML = `<div class="status-strip"><span>⚠️ Araştırma için <b>Ar-Ge Laboratuvarı</b> kurup en az 1 personel atamalısın.</span></div>`;
+      } else if (S.activeResearch) {
+        const at = GMT.DATA.TECHNOLOGIES.find(x => x.id === S.activeResearch.techId);
+        const pct = Math.round((S.activeResearch.progress / S.activeResearch.needed) * 100);
+        statusHTML = `<div class="status-strip" style="border-color:var(--purple);"><span>🔬 Devam Eden Araştırma: <b>${at.name}</b></span><span class="badge purple">%${pct}</span></div>`;
+      }
+
+      bodyEl.innerHTML = `
+        ${statusHTML}
+        <div class="grid-4">
+          ${pg.slice.map(t => {
+            const done = S.unlockedTech.includes(t.id);
+            const running = S.activeResearch && S.activeResearch.techId === t.id;
+            return `
+              <div class="info-card" style="${done ? 'opacity:0.65;border-color:var(--green);' : ''}">
+                <div class="card-title"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.name}</span><span class="badge ${t.cat==='studio'?'gold':'purple'}">${t.cat==='studio'?'STÜDYO':'MOTOR'}</span></div>
+                <div class="card-desc">${t.desc}</div>
+                <div class="card-desc">${GMT.fmtShort(t.cost)} ${t.quality ? `• +${t.quality} Kalite` : ''}</div>
+                ${done
+                  ? `<span class="badge green" style="align-self:flex-start;margin-top:auto;">✓ Açıldı</span>`
+                  : `<button class="retro-btn primary sm" style="margin-top:auto;" ${running || S.activeResearch ? 'disabled' : ''} onclick="if(GMT.Engine.startResearch('${t.id}')) GMT.UI.renderModal()">${running ? 'Sürüyor...' : 'Araştır'}</button>`
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    }
+  }
+
+  // =========================================================
+  // 3. ENGINES MODAL — Horizontal 2-Column Split (Zero Scroll!)
+  // =========================================================
+  function renderEnginesModal(titleEl, bodyEl) {
+    const S = GMT.State;
+    titleEl.innerHTML = '⚙️ Özel Oyun Motorları';
+    const engineTechs = GMT.DATA.TECHNOLOGIES.filter(t => t.cat !== 'studio' && S.unlockedTech.includes(t.id));
+    const pageSize = isShort() ? 2 : 4;
+    const pg = paginate(S.engines, pageSize);
+
+    bodyEl.innerHTML = `
+      <div class="split-2-wide-left">
+        <div class="info-card" style="justify-content:space-between;">
+          <div>
+            <div class="card-title" style="margin-bottom:5px;">✨ Yeni Oyun Motoru Tasarla</div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <label>Motor Adı</label>
+              <input class="retro-input" id="eng-name" value="GM Motoru ${S.engines.length + 1}.0" />
+            </div>
+            <div class="form-group">
+              <label>Teknoloji Modülleri (${engineTechs.length} açık)</label>
+              <div class="chip-grid">
+                ${engineTechs.map(t => `
+                  <label class="tech-chip">
+                    <input type="checkbox" class="eng-feat-chk" value="${t.id}" checked onchange="GMT.UI.updateEnginePreview()" />
+                    ${t.name} (+${t.quality})
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
+            <span id="eng-preview" style="font-size:11px;color:var(--gold);font-weight:800;"></span>
+            <button class="retro-btn gold sm" onclick="GMT.UI.submitNewEngine()">⚙️ Motoru Oluştur</button>
+          </div>
+        </div>
+
+        <div class="info-card" style="justify-content:space-between;">
+          <div>
+            <div class="card-title" style="margin-bottom:6px;"><span>Mevcut Motorların</span><span class="badge blue">${S.engines.length} Motor</span></div>
+            <div class="grid-2">
+              ${pg.slice.map(e => `
+                <div class="info-card" style="background:#1a252e;">
+                  <div class="card-title"><span>⚙️ ${GMT.escHTML(e.name)}</span><span class="badge green">K:${e.quality}</span></div>
+                  <div class="card-desc">Yıl: ${e.createdYear} • ${e.features.length} Modül</div>
+                  <div class="card-desc" style="color:#9db6c9;font-size:10px;">${e.features.slice(0, 3).map(id => { const t = GMT.DATA.TECHNOLOGIES.find(x=>x.id===id); return t ? t.name : id; }).join(', ')}${e.features.length > 3 ? '...' : ''}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    updateEnginePreview();
+  }
+
+  function updateEnginePreview() {
+    const chks = [...document.querySelectorAll('.eng-feat-chk:checked')].map(c => c.value);
+    const feats = chks.map(id => GMT.DATA.TECHNOLOGIES.find(t => t.id === id)).filter(Boolean);
+    const cost = 3500 + feats.reduce((s, f) => s + Math.round(f.cost * 0.45), 0);
+    const qual = 8 + feats.reduce((s, f) => s + f.quality, 0);
+    const prev = el('eng-preview');
+    if (prev) prev.textContent = `Kalite: ${qual} • Maliyet: ${GMT.fmtMoney(cost)}`;
+  }
+
+  function submitNewEngine() {
+    const name = el('eng-name') ? el('eng-name').value : '';
+    const chks = [...document.querySelectorAll('.eng-feat-chk:checked')].map(c => c.value);
+    if (GMT.Engine.createEngine(name, chks)) renderModal();
+  }
+
+  // =========================================================
+  // 4. STAFF MODAL — Paginated 3-Column Grid (Zero Scroll!)
+  // =========================================================
+  function renderStaffModal(titleEl, tabsEl, bodyEl) {
+    const tab = currentTab || 'team';
+    const S = GMT.State;
+    const workRooms = S.rooms.filter(r => r.type !== 'lounge');
+    titleEl.innerHTML = '👥 Personel';
+    tabsEl.innerHTML = `
+      <button class="retro-btn ${tab==='team'?'active':''}" onclick="GMT.UI.openModal('staff','team')">👤 Ekibim (${S.staff.length})</button>
+      <button class="retro-btn ${tab==='hire'?'active':''}" onclick="GMT.UI.openModal('staff','hire')">➕ İşe Al (${S.candidates.length})</button>
+    `;
+
+    const pageSize = isShort() ? 3 : 6;
+
+    if (tab === 'team') {
+      const pg = paginate(S.staff, pageSize);
+      bodyEl.innerHTML = `
+        <div class="grid-3">
+          ${pg.slice.map(emp => {
+            const trainCost = 1500 + emp.level * 1000;
+            return `
+              <div class="info-card">
+                <div class="card-title">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${emp.isFounder ? '👑 ' : ''}${GMT.escHTML(emp.name)}</span>
+                  <span class="badge blue">Sv.${emp.level}</span>
+                </div>
+                <div class="card-desc">${emp.role} • ${emp.isFounder ? '$0/ay' : GMT.fmtShort(emp.salary) + '/ay'}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;font-size:10.5px;">
+                  <span>💻 Kod: <b>${emp.skills.code}</b></span>
+                  <span>📐 Tas: <b>${emp.skills.design}</b></span>
+                  <span>🎨 Grf: <b>${emp.skills.art}</b></span>
+                  <span>🎵 Ses: <b>${emp.skills.sound}</b></span>
+                </div>
+                <div class="card-desc">⚡%${Math.round(emp.energy)} • 😊%${Math.round(emp.morale)}</div>
+                <select class="retro-select" style="padding:3px 5px;font-size:10.5px;" onchange="if(GMT.Engine.assignStaff('${emp.id}',this.value)) GMT.UI.renderModal()">
+                  <option value="">Oda Atanmadı</option>
+                  ${workRooms.map(r => {
+                    const def = GMT.DATA.ROOM_TYPES[r.type];
+                    const cnt = GMT.getRoomStaff(r.id).length;
+                    const cap = GMT.getRoomCapacity(r);
+                    return `<option value="${r.id}" ${emp.roomId===r.id?'selected':''}>${def.icon} ${def.short} (${cnt}/${cap})</option>`;
+                  }).join('')}
+                </select>
+                <div style="display:flex;gap:4px;margin-top:auto;">
+                  <button class="retro-btn gold sm" style="flex:1;" onclick="if(GMT.Engine.trainStaff('${emp.id}')) GMT.UI.renderModal()">🎓 Eğit (${GMT.fmtShort(trainCost)})</button>
+                  ${!emp.isFounder ? `<button class="retro-btn danger sm" onclick="if(confirm('${GMT.escHTML(emp.name)} işten çıkarılsın mı?')){GMT.Engine.fireStaff('${emp.id}');GMT.UI.renderModal();}">Kov</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    } else {
+      const pg = paginate(S.candidates, pageSize);
+      bodyEl.innerHTML = `
+        <div class="grid-3">
+          ${pg.slice.map(c => `
+            <div class="info-card">
+              <div class="card-title"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.name}</span><span class="badge gold">${GMT.fmtShort(c.hireFee)}</span></div>
+              <div class="card-desc">${c.role} • ${GMT.fmtShort(c.salary)}/ay</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;font-size:10.5px;">
+                <span>💻 Kod: <b>${c.skills.code}</b></span>
+                <span>📐 Tas: <b>${c.skills.design}</b></span>
+                <span>🎨 Grf: <b>${c.skills.art}</b></span>
+                <span>🎵 Ses: <b>${c.skills.sound}</b></span>
+              </div>
+              <select class="retro-select" id="hire-rm-${c.id}" style="padding:3px 5px;font-size:10.5px;">
+                ${workRooms.map(r => {
+                  const def = GMT.DATA.ROOM_TYPES[r.type];
+                  const cnt = GMT.getRoomStaff(r.id).length;
+                  const cap = GMT.getRoomCapacity(r);
+                  return `<option value="${r.id}">${def.icon} ${def.short} (${cnt}/${cap})</option>`;
+                }).join('')}
+              </select>
+              <button class="retro-btn primary sm" style="margin-top:auto;" onclick="const rm=document.getElementById('hire-rm-${c.id}'); if(rm && GMT.Engine.hireCandidate('${c.id}', rm.value)) GMT.UI.renderModal();">İşe Al</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      setFooter(
+        `${renderPagerHTML(pg.page, pg.totalPages)} <button class="retro-btn sm" onclick="if(GMT.State.cash>=500){GMT.State.cash-=500;GMT.Engine.refreshCandidates();GMT.UI.updateHUD();GMT.UI.renderModal();}else{GMT.UI.toast('Yetersiz nakit','bad');}">🔄 Yenile ($500)</button>`,
+        `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`
+      );
+    }
+  }
+
+  // =========================================================
+  // 5. MARKET MODAL — 5 Clean Header Tabs + Pagination (Zero Scroll!)
+  // =========================================================
+  function renderMarketModal(titleEl, tabsEl, bodyEl) {
+    const tab = currentTab || 'games';
+    const S = GMT.State;
+    titleEl.innerHTML = '📊 Pazar';
+    tabsEl.innerHTML = `
+      <button class="retro-btn ${tab==='games'?'active':''}" onclick="GMT.UI.openModal('market','games')">🎮 Oyunlar (${S.releasedGames.length})</button>
+      <button class="retro-btn ${tab==='rivals'?'active':''}" onclick="GMT.UI.openModal('market','rivals')">🏢 Rakipler</button>
+      <button class="retro-btn ${tab==='platforms'?'active':''}" onclick="GMT.UI.openModal('market','platforms')">🕹️ Platformlar</button>
+      <button class="retro-btn ${tab==='awards'?'active':''}" onclick="GMT.UI.openModal('market','awards')">🏆 Ödüller</button>
+      <button class="retro-btn ${tab==='combos'?'active':''}" onclick="GMT.UI.openModal('market','combos')">💡 Keşifler</button>
+    `;
+
+    const rowLimit = isShort() ? 5 : 8;
+
+    if (tab === 'games') {
+      if (!S.releasedGames.length) {
+        bodyEl.innerHTML = `<div class="info-card" style="text-align:center;padding:18px;"><div class="card-desc">Henüz yayınladığın bir oyun yok. <b>Yeni Proje</b> menüsünden ilk oyununu geliştir!</div></div>`;
+        return;
+      }
+      const pg = paginate(S.releasedGames, rowLimit);
+      bodyEl.innerHTML = `
+        <table class="retro-table">
+          <thead><tr><th>Oyun</th><th>Platform</th><th>Tür / Tema</th><th>Puan</th><th>Satış</th><th>Gelir</th><th>Durum</th></tr></thead>
+          <tbody>
+            ${pg.slice.map(g => `
+              <tr>
+                <td><b>${GMT.escHTML(g.title)}</b> (${g.releaseYear})</td>
+                <td>${g.platformName}</td>
+                <td>${g.genreName} / ${g.theme}</td>
+                <td><span class="badge ${g.score>=80?'green':g.score>=60?'gold':'red'}">${g.score}</span></td>
+                <td>${g.totalUnits.toLocaleString('tr-TR')}</td>
+                <td style="color:#8be29a;font-weight:700;">${GMT.fmtMoney(g.totalRevenue)}</td>
+                <td>${g.onMarket ? '<span class="badge green">Satışta</span>' : '<span class="badge">Arşiv</span>'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    } else if (tab === 'rivals') {
+      const playerLogo = GMT.getLogoObj(S.studioLogo);
+      const sorted = [
+        { name: S.studioName, fans: S.fans, games: S.releasedGames.length, best: S.releasedGames.reduce((m,g)=>Math.max(m,g.score),0), isPlayer: true },
+        ...S.rivals.map(r => ({ name: r.name, fans: r.fans, games: r.gamesReleased, best: r.bestScore, isPlayer: false }))
+      ].sort((a, b) => b.fans - a.fans);
+
+      const pg = paginate(S.rivalGames, isShort() ? 5 : 7);
+
+      bodyEl.innerHTML = `
+        <div class="split-2">
+          <div class="info-card">
+            <div class="card-title" style="margin-bottom:3px;">🏆 Stüdyo Sıralaması</div>
+            <table class="retro-table">
+              <thead><tr><th>#</th><th>Stüdyo</th><th>Hayran</th><th>Oyun</th><th>Rekor</th></tr></thead>
+              <tbody>
+                ${sorted.map((st, i) => `
+                  <tr style="${st.isPlayer ? 'background:rgba(244,201,93,0.16);font-weight:800;' : ''}">
+                    <td>${i + 1}</td>
+                    <td style="display:flex;align-items:center;gap:4px;${st.isPlayer ? 'color:var(--gold);' : ''}">
+                      ${st.isPlayer ? `<span style="width:14px;height:14px;display:inline-block;flex-shrink:0;">${playerLogo.svg}</span>` : ''}
+                      ${GMT.escHTML(st.name)}
+                    </td>
+                    <td>${st.fans.toLocaleString('tr-TR')}</td>
+                    <td>${st.games}</td>
+                    <td>${st.best || '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="info-card">
+            <div class="card-title" style="margin-bottom:3px;">📰 Son Rakip Çıkışları</div>
+            ${pg.slice.length ? `
+              <table class="retro-table">
+                <thead><tr><th>Oyun</th><th>Stüdyo</th><th>Tür</th><th>Puan</th></tr></thead>
+                <tbody>
+                  ${pg.slice.map(rg => `
+                    <tr>
+                      <td>${rg.title} (${rg.year})</td>
+                      <td>${rg.studio}</td>
+                      <td>${rg.genre}</td>
+                      <td><span class="badge ${rg.score>=80?'green':'blue'}">${rg.score}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            ` : `<div class="card-desc">Rakip stüdyolar henüz yeni oyun çıkarmadı.</div>`}
+          </div>
+        </div>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    } else if (tab === 'platforms') {
+      const plats = GMT.getActivePlatforms();
+      const pg = paginate(plats, isShort() ? 4 : 8);
+      bodyEl.innerHTML = `
+        <div class="grid-4">
+          ${pg.slice.map(p => `
+            <div class="info-card">
+              <div class="card-title"><span>${p.icon} ${p.name}</span></div>
+              <div><span class="badge green">%${p.share} Pazar Payı</span></div>
+              <div class="card-desc">Lisans: <b>${GMT.fmtMoney(p.license)}</b></div>
+              <div class="card-desc">Dönem: ${p.startYear} - ${p.endYear > 2050 ? 'Süresiz' : p.endYear}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    } else if (tab === 'awards') {
+      if (!S.gotyHistory.length) {
+        bodyEl.innerHTML = `<div class="info-card" style="text-align:center;padding:18px;"><div class="card-desc">🏆 İlk <b>Yılın Oyunu (GOTY)</b> ödülleri ${S.year} yılı sonunda verilecek. Yüksek puanlı bir oyun çıkar ve ödülü kazan!</div></div>`;
+        return;
+      }
+      const pg = paginate(S.gotyHistory, rowLimit);
+      bodyEl.innerHTML = `
+        <table class="retro-table">
+          <thead><tr><th>Yıl</th><th>Kazanan Oyun</th><th>Stüdyo</th><th>Puan</th></tr></thead>
+          <tbody>
+            ${pg.slice.map(h => `
+              <tr style="${h.isPlayer ? 'color:var(--gold);font-weight:800;background:rgba(244,201,93,0.12);' : ''}">
+                <td>${h.year}</td>
+                <td>🏆 ${GMT.escHTML(h.winner)}</td>
+                <td>${GMT.escHTML(h.studio)}</td>
+                <td><span class="badge green">${h.score}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    } else {
+      const entries = Object.entries(S.discoveredCombos);
+      if (!entries.length) {
+        bodyEl.innerHTML = `<div class="info-card" style="text-align:center;padding:18px;"><div class="card-desc">Oyun yayınladıkça hangi Tür + Tema ikililerinin harika uyum sağladığı burada kayıt altına alınır.</div></div>`;
+        return;
+      }
+      const pg = paginate(entries, isShort() ? 8 : 12);
+      bodyEl.innerHTML = `
+        <div class="grid-4">
+          ${pg.slice.map(([k, v]) => {
+            const [gid, theme] = k.split('|');
+            const g = GMT.DATA.GENRES.find(x => x.id === gid);
+            const lbl = v === 'great' ? '⭐ Harika' : v === 'good' ? '👍 İyi' : v === 'bad' ? '⚠️ Zayıf' : 'Normal';
+            const cls = v === 'great' ? 'green' : v === 'good' ? 'blue' : v === 'bad' ? 'red' : '';
+            return `<div class="info-card"><div class="card-title"><span>${g ? g.name : gid} + ${theme}</span><span class="badge ${cls}">${lbl}</span></div></div>`;
+          }).join('')}
+        </div>
+      `;
+      setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+    }
+  }
+
+  // =========================================================
+  // 6. FINANCE MODAL — Horizontal 2-Column Split (Zero Scroll!)
+  // =========================================================
+  function renderFinanceModal(titleEl, bodyEl) {
+    const S = GMT.State;
+    const tier = GMT.DATA.STUDIO_TIERS[S.studioTier];
+    const salaries = S.staff.reduce((s, e) => s + e.salary, 0);
+    const interest = Math.round(S.loan * 0.025);
+    const pg = paginate(S.financeHistory, isShort() ? 5 : 8);
+
+    titleEl.innerHTML = '💰 Finans & Banka';
+    bodyEl.innerHTML = `
+      <div class="split-2-wide-right">
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div class="grid-2">
+            <div class="info-card">
+              <div class="card-title">💵 Nakit</div>
+              <div style="font-size:17px;font-weight:900;color:${S.cash>=0?'#8be29a':'#ff8078'};font-family:var(--font-pixel);">${GMT.fmtMoney(S.cash)}</div>
+              <div class="card-desc">Sabit: ${GMT.fmtShort(tier.rent + salaries + interest)}/ay</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📋 Aylık Gider</div>
+              <div class="card-desc">Kira: ${GMT.fmtShort(tier.rent)}</div>
+              <div class="card-desc">Maaş: ${GMT.fmtShort(salaries)}</div>
+              <div class="card-desc">Faiz: ${GMT.fmtShort(interest)}</div>
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="card-title"><span>🏦 Banka Kredisi (%2.5/ay)</span><span class="badge ${S.loan>0?'red':'green'}">Borç: ${GMT.fmtMoney(S.loan)}</span></div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+              <button class="retro-btn gold sm" onclick="if(GMT.Engine.takeLoan(15000)) GMT.UI.renderModal()">+$15k Çek</button>
+              <button class="retro-btn gold sm" onclick="if(GMT.Engine.takeLoan(40000)) GMT.UI.renderModal()">+$40k Çek</button>
+              ${S.loan > 0 ? `<button class="retro-btn primary sm" onclick="if(GMT.Engine.repayLoan(15000)) GMT.UI.renderModal()">$15k Öde</button>` : ''}
+              ${S.loan > 0 ? `<button class="retro-btn primary sm" onclick="if(GMT.Engine.repayLoan(${S.loan})) GMT.UI.renderModal()">Tümünü Öde</button>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="card-title" style="margin-bottom:4px;">📈 Aylık Gelir / Gider Geçmişi</div>
+          ${pg.slice.length ? `
+            <table class="retro-table">
+              <thead><tr><th>Dönem</th><th>Gelir</th><th>Gider</th><th>Net</th></tr></thead>
+              <tbody>
+                ${pg.slice.map(f => `
+                  <tr>
+                    <td>${f.label}</td>
+                    <td style="color:#8be29a;">+${GMT.fmtMoney(f.income)}</td>
+                    <td style="color:#ff948d;">-${GMT.fmtMoney(f.expense)}</td>
+                    <td style="font-weight:800;color:${f.net>=0?'#8be29a':'#ff948d'};">${f.net>=0?'+':''}${GMT.fmtMoney(f.net)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : `<div class="card-desc">İlk ay tamamlandığında finansal rapor burada görünecektir.</div>`}
+        </div>
+      </div>
+    `;
+    setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+  }
+
+  // =========================================================
+  // 7. SETTINGS MODAL — Horizontal 2-Column Split (Zero Scroll!)
+  // =========================================================
+  function renderSettingsModal(titleEl, bodyEl) {
+    titleEl.innerHTML = '⚙️ Stüdyo Kimliği & Kayıt';
+    bodyEl.innerHTML = `
+      <div class="split-2-wide-left">
+        <div class="info-card" style="justify-content:space-between;">
+          <div class="grid-2">
+            <div class="form-group">
+              <label>🏢 Şirket Adı</label>
+              <input class="retro-input" id="set-studio-name" maxlength="24" value="${GMT.escHTML(setupDraft.studioName)}" oninput="GMT.UI.setSetupField('studioName', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>👤 Kurucu Adı</label>
+              <input class="retro-input" id="set-founder-name" maxlength="22" value="${GMT.escHTML(setupDraft.founderName)}" oninput="GMT.UI.setSetupField('founderName', this.value)" />
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:800;color:var(--gold);margin-bottom:4px;">🎨 Stüdyo Logosu</div>
+            <div class="grid-5">
+              ${GMT.DATA.LOGOS.map(lg => `
+                <div class="logo-option ${setupDraft.studioLogo === lg.id ? 'selected' : ''}" onclick="GMT.UI.setSetupField('studioLogo', '${lg.id}', true)">
+                  <div class="logo-svg">${lg.svg}</div>
+                  <div class="logo-name">${lg.name}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <button class="retro-btn primary sm" style="align-self:flex-end;margin-top:4px;" onclick="GMT.UI.saveSettingsIdentity()">💾 Kimliği Kaydet</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div class="info-card">
+            <div class="card-title">💾 Kayıt & JSON Yedekleme</div>
+            <div class="card-desc">Oyun yıl sonlarında otomatik kaydedilir.</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+              <button class="retro-btn primary sm" onclick="GMT.saveGame()">Şimdi Kaydet</button>
+              <button class="retro-btn gold sm" onclick="GMT.exportSaveJSON()">JSON İndir</button>
+              <label class="retro-btn sm" style="cursor:pointer;">
+                JSON Yükle
+                <input type="file" accept=".json" style="display:none;" onchange="GMT.UI.handleImport(this)" />
+              </label>
+            </div>
+          </div>
+          <div class="info-card">
+            <div class="card-title">🔄 Yeni Kariyer Başlat</div>
+            <div class="card-desc">Mevcut kaydı sıfırlayıp şirket kuruluş ekranından 1980 yılına döner.</div>
+            <button class="retro-btn danger sm" style="align-self:flex-start;margin-top:4px;" onclick="GMT.UI.resetCareer()">Yeni Kariyer Aç</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function saveSettingsIdentity() {
+    GMT.applyStudioIdentity(setupDraft.studioName, setupDraft.founderName, setupDraft.studioLogo);
+    GMT.saveGame(true);
+    updateHUD();
+    GMT.Audio.cash();
+    toast('Stüdyo adı, kurucu ismi ve logo güncellendi!', 'good');
+  }
+
+  function resetCareer() {
+    if (!confirm('Mevcut kariyer sıfırlanıp yeni stüdyo kuruluş ekranına dönülsün mü?')) return;
+    GMT.State = GMT.createInitialState('GM Stüdyo', 'Kurucu', 'gamepad', false);
+    GMT.Engine.refreshCandidates();
+    GMT.Engine.refreshContracts();
+    localStorage.removeItem(GMT.SAVE_KEY);
+    GMT.Renderer.centerCamera();
+    updateHUD();
+    openSetupModal();
+  }
+
+  // =========================================================
+  // 8. ROOM QUICK INSPECTOR MODAL (Zero Scroll Landscape)
+  // =========================================================
+  let inspectedRoomId = null;
+  function openRoomInfo(roomId) {
+    inspectedRoomId = roomId;
+    openModal('room_info');
+  }
+  function renderRoomInfoModal(titleEl, bodyEl) {
+    const r = GMT.State.rooms.find(x => x.id === inspectedRoomId);
+    if (!r) { closeModal(); return; }
+    const def = GMT.DATA.ROOM_TYPES[r.type];
+    const staff = GMT.getRoomStaff(r.id);
+    const cap = GMT.getRoomCapacity(r);
+    const bon = GMT.getRoomBonuses(r);
+    const pg = paginate(staff, 4);
+
+    titleEl.innerHTML = `${def.icon} ${def.name} (${r.w}x${r.h})`;
+    bodyEl.innerHTML = `
+      <div class="split-2-wide-right">
+        <div class="info-card" style="justify-content:space-between;">
+          <div>
+            <div class="card-title">📊 Oda Verimliliği</div>
+            <div class="card-desc" style="margin-top:4px;">Konfor: <b>%${bon.comfort}</b></div>
+            <div class="card-desc">Üretim Hızı Çarpanı: <b>x${bon.speedMult.toFixed(2)}</b></div>
+            ${r.type === 'lounge'
+              ? `<div class="card-desc">Dinlenme Hızı: <b>x${bon.restMult.toFixed(2)}</b></div>`
+              : `<div class="card-desc">Masa Kapasitesi: <b>${staff.length} / ${cap}</b></div>`
+            }
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;">
+            ${r.type !== 'lounge'
+              ? `<button class="retro-btn primary sm" onclick="GMT.UI.setBuildMode('furniture','desk')">🖥️ Çalışma Masası Ekle ($1.200)</button>`
+              : `<button class="retro-btn primary sm" onclick="GMT.UI.setBuildMode('furniture','arcade')">🕹️ Atari Makinesi Ekle ($2.400)</button>`
+            }
+            <button class="retro-btn gold sm" onclick="GMT.UI.openModal('staff','team')">👥 Personel Ata / Yönet</button>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="card-title" style="margin-bottom:4px;">👤 Bu Odadaki Çalışanlar (${staff.length})</div>
+          ${pg.slice.length ? `
+            <div class="grid-2">
+              ${pg.slice.map(s => `
+                <div class="info-card" style="background:#1a252e;">
+                  <div class="card-title"><span>${GMT.escHTML(s.name)}</span><span class="badge blue">⚡%${Math.round(s.energy)}</span></div>
+                  <div class="card-desc">${s.role}</div>
+                  <div class="card-desc">Kod ${s.skills.code} • Tas ${s.skills.design}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="card-desc">Bu odada atanmış çalışan yok.</div>`}
+        </div>
+      </div>
+    `;
+    setFooter(renderPagerHTML(pg.page, pg.totalPages), `<button class="retro-btn" onclick="GMT.UI.closeModal()">Kapat</button>`);
+  }
+
+  // =========================================================
+  // 9. REVIEW MODAL (Horizontal 2-Column Split — Zero Scroll!)
+  // =========================================================
+  function showReviewModal(game) {
+    currentModal = 'review';
+    const titleEl = el('modal-title');
+    const tabsEl = el('modal-header-tabs');
+    const bodyEl = el('modal-body');
+    const closeBtn = el('modal-close-btn');
+    tabsEl.innerHTML = '';
+    closeBtn.style.display = 'inline-flex';
+    titleEl.innerHTML = `📰 Basın İncelemeleri: ${GMT.escHTML(game.title)}`;
+
+    const logo = GMT.getLogoObj(GMT.State.studioLogo);
+    const cls = game.score >= 80 ? 'high' : game.score >= 60 ? 'mid' : 'low';
+    const synTxt = game.synergy === 'great' ? '⭐ Harika Uyum!'
+      : game.synergy === 'good' ? '👍 İyi Uyum'
+      : game.synergy === 'bad' ? '⚠️ Zayıf Uyum' : 'Normal Uyum';
+
+    bodyEl.innerHTML = `
+      <div class="split-2-wide-right">
+        <div class="big-score-banner">
+          <div style="width:38px;height:38px;">${logo.svg}</div>
+          <div style="font-size:11px;color:var(--cream-dim);">${GMT.escHTML(GMT.State.studioName)} • ${game.genreName} / ${game.theme}</div>
+          <div class="review-score ${cls}" style="font-size:34px;line-height:1;">${game.score} / 100</div>
+          <div style="display:flex;justify-content:center;gap:5px;flex-wrap:wrap;">
+            <span class="badge ${game.synergy==='great'?'green':game.synergy==='bad'?'red':'blue'}">${synTxt}</span>
+            <span class="badge ${game.bugs===0?'green':'red'}">🐞 Hata: ${game.bugs}</span>
+            <span class="badge gold">👥 ${game.fanGain>=0?'+':''}${game.fanGain}</span>
+          </div>
+        </div>
+        <div class="grid-2">
+          ${game.reviews.map(r => {
+            const rc = r.score >= 80 ? 'high' : r.score >= 60 ? 'mid' : 'low';
+            return `
+              <div class="review-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <b style="font-size:12px;">${r.critic}</b>
+                  <span class="review-score ${rc}">${r.score}</span>
+                </div>
+                <div class="card-desc" style="margin-top:3px;">"${r.quote}"</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    setFooter(
+      `<span class="card-desc">${game.platformName} için satışa çıktı! Haftalık gelirler otomatik eklenecek.</span>`,
+      `<button class="retro-btn primary" onclick="GMT.UI.closeModal()">Harika! Satışları İzle</button>`
+    );
+    el('modal-backdrop').classList.add('open');
+  }
+
+  function setWiz(key, val, rerender = false) {
+    wiz[key] = val;
+    if (rerender) renderModal();
+  }
+
+  function setWizSlider(key, val) {
+    wiz.sliders[key] = parseInt(val, 10);
+    const sSum = wiz.sliders.gameplay + wiz.sliders.graphics + wiz.sliders.sound + wiz.sliders.tech || 100;
+    ['gameplay', 'graphics', 'sound', 'tech'].forEach(k => {
+      const sp = el(`slv-${k}`);
+      if (sp) sp.textContent = '%' + Math.round((wiz.sliders[k] / sSum) * 100);
+    });
+  }
+
+  function submitGameWizard() {
+    if (GMT.Engine.startGameProject(wiz)) {
+      wiz.title = GMT.randomGameName();
+      closeModal();
+    }
+  }
+
+  function handleImport(input) {
+    if (!input.files || !input.files[0]) return;
+    GMT.importSaveJSON(input.files[0], ok => {
+      if (ok) {
+        GMT.Renderer.centerCamera();
+        updateHUD();
+        closeModal();
+        toast('Kayıt dosyası başarıyla yüklendi!', 'good');
+      } else {
+        toast('Geçersiz kayıt dosyası!', 'bad');
+      }
+    });
+  }
+
+  function toggleFullscreen() {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement) {
+      if (docEl.requestFullscreen) {
+        docEl.requestFullscreen().then(() => {
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        }).catch(() => {});
+      }
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function toggleMute() {
+    const muted = GMT.Audio.toggleMute();
+    const btn = el('btn-mute');
+    if (btn) btn.textContent = muted ? '🔇' : '🔊';
+  }
+
+  function setSpeed(sp) {
+    if (!GMT.State.setupComplete) return;
+    GMT.State.speed = sp;
+    GMT.Audio.click();
+    updateHUD();
+  }
+
+  return {
+    toast,
+    updateHUD,
+    setBuildMode,
+    openSetupModal,
+    openModal,
+    closeModal,
+    renderModal,
+    changePage,
+    setSetupField,
+    finishSetup,
+    saveSettingsIdentity,
+    resetCareer,
+    openRoomInfo,
+    showReviewModal,
+    setWiz,
+    setWizSlider,
+    submitGameWizard,
+    updateEnginePreview,
+    submitNewEngine,
+    handleImport,
+    toggleFullscreen,
+    toggleMute,
+    setSpeed
+  };
+})();
+
+
+// ===== main.js =====
+// GM Tycoon V1.1 - Ana Başlatıcı, Yatay Ekran Kontrolü ve Oyun Döngüsü
+window.GMT = window.GMT || {};
+
+(function() {
+  const canvas = document.getElementById('gameCanvas');
+  const rotateOverlay = document.getElementById('rotate-overlay');
+  let rotateDismissed = false;
+
+  function checkOrientation() {
+    if (!rotateOverlay) return;
+    const isPortrait = window.innerHeight > window.innerWidth + 40;
+    rotateOverlay.classList.toggle('show', isPortrait && !rotateDismissed);
+  }
+
+  window.GMT.dismissRotateHint = function() {
+    rotateDismissed = true;
+    if (rotateOverlay) rotateOverlay.classList.remove('show');
+  };
+
+  // Load existing save if available
+  const loaded = GMT.loadGame();
+  GMT.Renderer.init(canvas);
+  GMT.UI.updateHUD();
+  checkOrientation();
+
+  if (!loaded || !GMT.State.setupComplete) {
+    GMT.State.speed = 0;
+    GMT.UI.updateHUD();
+    GMT.UI.openSetupModal();
+  } else {
+    GMT.UI.toast(`Hoş geldin ${GMT.State.founderName}! ${GMT.State.studioName} (Yıl ${GMT.State.year}) yüklendi.`, 'info');
+  }
+
+  // Input state (Mouse + Mobile Touch + Two-Finger Pinch Zoom)
+  let pointerDown = false;
+  let draggingCam = false;
+  let downX = 0, downY = 0;
+  let lastX = 0, lastY = 0;
+  let activePointers = new Map();
+  let lastPinchDist = 0;
+
+  function getGridFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    return GMT.Renderer.screenToGrid(e.clientX - rect.left, e.clientY - rect.top);
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      draggingCam = false;
+      return;
+    }
+
+    pointerDown = true;
+    draggingCam = false;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
+
+    const bs = GMT.Renderer.buildState;
+    const { tx, ty } = getGridFromEvent(e);
+    bs.hoverTx = tx;
+    bs.hoverTy = ty;
+
+    if (bs.mode === 'room') {
+      if (!bs.dragStart) {
+        bs.dragStart = { tx, ty };
+        bs.dragEnd = { tx, ty };
+      } else {
+        bs.dragEnd = { tx, ty };
+      }
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist > 0 && Math.abs(dist - lastPinchDist) > 2) {
+        const cx = (pts[0].x + pts[1].x) / 2;
+        const cy = (pts[0].y + pts[1].y) / 2;
+        GMT.Renderer.setZoom(dist / lastPinchDist, cx, cy);
+      }
+      lastPinchDist = dist;
+      return;
+    }
+
+    const bs = GMT.Renderer.buildState;
+    const { tx, ty } = getGridFromEvent(e);
+    bs.hoverTx = tx;
+    bs.hoverTy = ty;
+
+    if (!pointerDown) return;
+
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    const totalMove = Math.hypot(e.clientX - downX, e.clientY - downY);
+
+    if (bs.mode === 'room' && bs.dragStart) {
+      bs.dragEnd = { tx, ty };
+    } else if (totalMove > 7) {
+      draggingCam = true;
+      canvas.classList.add('grabbing');
+      GMT.Renderer.pan(dx, dy);
+    }
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = 0;
+
+    if (!pointerDown) return;
+    pointerDown = false;
+    canvas.classList.remove('grabbing');
+
+    const bs = GMT.Renderer.buildState;
+    const { tx, ty } = getGridFromEvent(e);
+    const totalMove = Math.hypot(e.clientX - downX, e.clientY - downY);
+
+    if (bs.mode === 'room' && bs.dragStart) {
+      bs.dragEnd = { tx, ty };
+      const x1 = Math.min(bs.dragStart.tx, bs.dragEnd.tx);
+      const y1 = Math.min(bs.dragStart.ty, bs.dragEnd.ty);
+      const x2 = Math.max(bs.dragStart.tx, bs.dragEnd.tx);
+      const y2 = Math.max(bs.dragStart.ty, bs.dragEnd.ty);
+      const w = x2 - x1 + 1;
+      const h = y2 - y1 + 1;
+      if (w === 1 && h === 1 && totalMove < 10) {
+        GMT.UI.toast('Şimdi odanın karşı köşesine dokun veya sürükle!', 'info');
+        return;
+      }
+      const ok = GMT.Engine.buildRoom(x1, y1, w, h, bs.roomType);
+      bs.dragStart = null;
+      bs.dragEnd = null;
+      if (ok) GMT.UI.setBuildMode(null);
+      return;
+    }
+
+    if (draggingCam) {
+      draggingCam = false;
+      return;
+    }
+
+    if (bs.mode === 'furniture') {
+      GMT.Engine.placeFurniture(tx, ty, bs.furnType);
+      return;
+    }
+
+    if (bs.mode === 'demolish') {
+      GMT.Engine.demolishAt(tx, ty);
+      return;
+    }
+
+    const clickedRoom = GMT.getRoomAt(tx, ty);
+    if (clickedRoom) {
+      GMT.UI.openRoomInfo(clickedRoom.id);
+    }
+  });
+
+  canvas.addEventListener('pointercancel', (e) => {
+    activePointers.delete(e.pointerId);
+    pointerDown = false;
+    draggingCam = false;
+    canvas.classList.remove('grabbing');
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.91;
+    GMT.Renderer.setZoom(factor, e.clientX, e.clientY);
+  }, { passive: false });
+
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+  document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-backdrop') GMT.UI.closeModal();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      GMT.UI.setBuildMode(null);
+      GMT.UI.closeModal();
+    } else if (e.key === ' ') {
+      if (document.activeElement.tagName !== 'INPUT' && GMT.State.setupComplete) {
+        e.preventDefault();
+        GMT.UI.setSpeed(GMT.State.speed === 0 ? 1 : 0);
+      }
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    GMT.Renderer.resize();
+    GMT.Renderer.centerCamera();
+    checkOrientation();
+    GMT.UI.renderModal();
+  });
+
+  let lastTime = performance.now();
+  let uiTimer = 0;
+
+  function loop(now) {
+    const dt = Math.min(0.08, (now - lastTime) / 1000);
+    lastTime = now;
+
+    GMT.Engine.tick(dt);
+    GMT.Renderer.render(dt);
+
+    uiTimer += dt;
+    if (uiTimer >= 0.25) {
+      uiTimer = 0;
+      GMT.UI.updateHUD();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+
+  </script>
+</body>
+</html>
