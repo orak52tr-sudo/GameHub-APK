@@ -9,7 +9,7 @@
 <meta name="x5-orientation" content="landscape" />
 <meta name="theme-color" content="#0d1838" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>Kristal Efsanesi — v6.15.2</title>
+<title>Kristal Efsanesi — v6.16.3</title>
 <style>
 /* =========================================================
    KRİSTAL EFSANESİ: GÜNEŞ'İN DOĞUŞU - MODÜLER STİL (01_styles.css)
@@ -6552,6 +6552,7 @@ html, body {
           <button id="btn-speed-toggle" class="jrpg-btn" style="padding:4px 9px;font-size:11.5px" onclick="BattleEngine.cycleSpeedBtn(this)">⚡ 1x</button>
           <button id="btn-auto-toggle" class="jrpg-btn" style="padding:4px 9px;font-size:11.5px" onclick="BattleEngine.cycleAutoBtn(this)">🤖 OTO</button>
           <button id="btn-inspect-toggle" class="jrpg-btn primary" style="padding:4px 9px;font-size:11.5px" onclick="BattleEngine.toggleInspect()">🔍 Bilgi</button>
+          <button id="btn-coop-escape" class="jrpg-btn danger" style="display:none;padding:4px 9px;font-size:11.5px" title="Co-op savaş ekranı takıldıysa güvenle çıkış yap" onclick="BattleEngine.forceExitCoopMirror()">🚪 Çık</button>
           <div class="battle-opts-wrap">
             <button id="btn-battle-opts" class="jrpg-btn" style="padding:4px 9px;font-size:11.5px" title="Savaş Görünüm &amp; Günlük Ayarları" onclick="BattleEngine.toggleBattleOpts()">⚙️</button>
             <div id="battle-opts-pop" class="jrpg-panel" style="display:none">
@@ -6615,7 +6616,7 @@ html, body {
           <button class="jrpg-btn" style="padding:8px;font-size:12.5px;opacity:0.9" onclick="Game.toggleFullscreen()">⛶ Tam Ekran Yap</button>
         </div>
       </div>
-      <div class="title-version" title="Güncel Sürüm">Sürüm : V6.15.2</div>
+      <div class="title-version" title="Güncel Sürüm">Sürüm : V6.16.3</div>
     </div>
 
     <!-- V6.14.0 Başlangıç Görünüm Seçim Ekranı (Eski 2D vs Yeni 64-Bit 3D) -->
@@ -8314,8 +8315,12 @@ const AudioEngine = (() => {
   function setPaused(flag) {
     bgPaused = !!flag;
     if (ctx) {
-      if (bgPaused && ctx.state === 'running') ctx.suspend().catch(() => {});
-      else if (!bgPaused && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (bgPaused && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      } else if (!bgPaused) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        nextNoteTime = ctx.currentTime + 0.06;
+      }
     }
   }
 
@@ -8619,7 +8624,8 @@ const ITEMS = {
   mat_fang:     { id: 'mat_fang', name: 'Goblin Dişi', icon: '🦷', type: 'material', price: 15, desc: 'Silah güçlendirme malzemesi.' },
   mat_shadow:   { id: 'mat_shadow', name: 'Gölge Özü', icon: '🌑', type: 'material', price: 35, desc: 'Gölge zindanından düşen nadir öz.' },
   mat_crystal:  { id: 'mat_crystal', name: 'Kristal Parçası', icon: '💎', type: 'material', price: 50, desc: 'Kristal Mağarası\'nın parlayan cevheri.' },
-  mat_pearl:    { id: 'mat_pearl', name: 'Nehir İncisi', icon: '🦪', type: 'material', price: 65, desc: 'Balık tutarken çıkan değerli inci.' }
+  mat_pearl:    { id: 'mat_pearl', name: 'Nehir İncisi', icon: '🦪', type: 'material', price: 65, desc: 'Balık tutarken çıkan değerli inci.' },
+  shiny_bait_pack: { id: 'shiny_bait_pack', name: 'Parlak Yem Paketi (3x)', icon: '✨', type: 'special', price: 90, desc: 'Balıkçılıkta 3x Parlak Yem verir.' }
 };
 
 const EQUIPMENT = {
@@ -8941,7 +8947,7 @@ const WEATHER_TYPES = {
 const BOUNTY_DEFS = [
   { id: 'b_wolf',   title: 'Elit Gölge Kurt Avı',     enemyId: 'bounty_wolf',   recLv: 3, rewardGold: 180, rewardItem: 'shiny_bait_pack', desc: 'Orman sınırındaki kızıl gözlü Gölge Kurdu avla! (+180G & 3 Parlak Yem)' },
   { id: 'b_bandit', title: 'Kızıl Maske Haydut Avı',  enemyId: 'bounty_bandit', recLv: 5, rewardGold: 280, rewardItem: 'ore_mithril',     desc: 'Kervan yollarını kesen Kızıl Maske\'yi durdur! (+280G & 1 Mitril Cevheri)' },
-  { id: 'b_golem',  title: 'Zırhlı Kristal Golem Avı',enemyId: 'bounty_golem',  recLv: 7, rewardGold: 380, rewardItem: 'phoenix_down',    desc: 'Dev kristal golemi yen ve ganimetini al! (+380G & 2 Anka Tüyü)' }
+  { id: 'b_golem',  title: 'Zırhlı Kristal Golem Avı',enemyId: 'bounty_golem',  recLv: 7, rewardGold: 380, rewardItem: 'phoenix_down', rewardQty: 2, desc: 'Dev kristal golemi yen ve ganimetini al! (+380G & 2 Anka Tüyü)' }
 ];
 
 // Ticaret Kontrat Şablonları
@@ -16489,6 +16495,11 @@ window.Renderer = Renderer;
 const BattleEngine = (() => {
   let active = false;
   let coopMirror = false;
+  let coopBattleSeq = 0;
+  let currentCoopBattleId = 0;
+  let mirrorBattleId = 0;
+  let lastCoopSyncAt = 0;
+  let hostSilentExitHint = false;
   let isJointCoopBattle = false;
   let _savedGuestInv = null;
   let coopTurnCount = 0;
@@ -16647,7 +16658,7 @@ const BattleEngine = (() => {
     const bond = getBondRank(Game.state.bond);
     const ab = getAchBonus();
     const tb = getTrophyBonus();
-    const sj = window.SubJobSystem ? SubJobSystem.getSubJobStatBonus(h) : { atk:0, def:0, mag:0, spd:0, crit:0 };
+    const sj = { atk:0, def:0, mag:0, spd:0, crit:0 };
     const cm = window.CapitalMastersSystem ? CapitalMastersSystem.getBonuses() : { atk:0, def:0, mag:0, spd:0, crit:0, goldPct:0, expPct:0 };
     const gb = { atk:0, def:0, mag:0, spd:0, crit:0, maxHp:0, maxMp:0, goldPct:0 };
     if (typeof GUARDIAN_BLESSINGS !== 'undefined' && Array.isArray(Game.state.summons)) {
@@ -16777,7 +16788,7 @@ const BattleEngine = (() => {
       hitFlash: h.hitFlash || 0, job: h.job || null, jobTier: h.jobTier || 0,
       skills: h.skills, limitName: h.limitName, limit2Name: h.limit2Name, limit2Unlocked: !!h.limit2Unlocked,
       atk: h.atk, def: h.def, mag: h.mag, spd: h.spd, crit: h.crit,
-      weapon: h.weapon, armor: h.armor, acc: h.acc, weaponPlus: h.weaponPlus || 0, armorPlus: h.armorPlus || 0, exp: h.exp || 0, nextExp: h.nextExp || 130, sp: h.sp || 0, runes: h.runes, passives: h.passives, custom: h.custom || null, raceId: h.raceId || null, raceName: h.raceName || '', raceIcon: h.raceIcon || '', raceId: h.raceId || 'human', classId: h.classId || h.id, specId: h.specId || null, specName: h.specName || '', specIcon: h.specIcon || '', atkSkills: h.atkSkills || null, defSkills: h.defSkills || null, _isCoopGuest: !!h._isCoopGuest
+      weapon: h.weapon, armor: h.armor, acc: h.acc, weaponPlus: h.weaponPlus || 0, armorPlus: h.armorPlus || 0, exp: h.exp || 0, nextExp: h.nextExp || 130, sp: h.sp || 0, runes: h.runes, passives: h.passives, custom: h.custom || null, raceId: h.raceId || 'human', raceName: h.raceName || '', raceIcon: h.raceIcon || '', classId: h.classId || h.id, specId: h.specId || null, specName: h.specName || '', specIcon: h.specIcon || '', atkSkills: h.atkSkills || null, defSkills: h.defSkills || null, _isCoopGuest: !!h._isCoopGuest
     }));
     const en = enemies.map(e => ({
       uid: e.uid, defId: e.defId, name: e.name, color: e.color, boss: !!e.boss,
@@ -16789,6 +16800,7 @@ const BattleEngine = (() => {
       isShiny: !!e.isShiny, isMetal: !!e.isMetal, catchable: e.catchable || null, enemyLv: e.enemyLv || 1
     }));
     const snap = {
+      battleId: currentCoopBattleId,
       party: ap,
       enemies: en,
       activeHeroIdx,
@@ -16808,7 +16820,6 @@ const BattleEngine = (() => {
       vfx: coopPendingVfx.splice(0, 4)
     };
     if (includeFull) {
-      snap.inventory = Game.state.inventory;
       snap.summons = Game.state.summons;
     }
     return snap;
@@ -16822,10 +16833,19 @@ const BattleEngine = (() => {
   function enterCoopMirror(snap) {
     if (!snap) return;
     if (window.Game && Game.closeQuickDrawer) Game.closeQuickDrawer();
+    if (window.Game && Game.closeModal) Game.closeModal(true);
+    if (window.Game && Game.closeDialogue) Game.closeDialogue();
+    const wasMirror = coopMirror;
+    if (!wasMirror && Game.state && Game.state.party) {
+      const ownHero = Game.state.party.find(x => !x._isCoopGuest) || Game.state.party[0];
+      if (ownHero) _savedGuestHero = JSON.parse(JSON.stringify(ownHero));
+    }
+    _savedGuestInv = null;
     active = true;
     coopMirror = true;
-    if (Game.state && Game.state.party && Game.state.party[0]) _savedGuestHero = JSON.parse(JSON.stringify(Game.state.party[0]));
-    if (Game.state && Game.state.inventory) _savedGuestInv = JSON.parse(JSON.stringify(Game.state.inventory));
+    mirrorBattleId = snap.battleId || 0;
+    lastCoopSyncAt = performance.now();
+    hostSilentExitHint = false;
     battleType = snap.battleType || 'normal';
     battleRule = snap.battleRule || null;
     fieldTerrain = snap.fieldTerrain || null;
@@ -16852,6 +16872,10 @@ const BattleEngine = (() => {
 
   function applyCoopSync(snap, isInitial = false) {
     if (!snap || !coopMirror) return;
+    if (!isInitial && snap.battleId && mirrorBattleId && snap.battleId < mirrorBattleId) return;
+    if (snap.battleId) mirrorBattleId = snap.battleId;
+    lastCoopSyncAt = performance.now();
+    if (hostSilentExitHint) hostSilentExitHint = false;
     const prevHero = activeHeroIdx;
     const prevOwner = coopTurnOwner;
     const prevOverride = hostOverrideTurn;
@@ -16861,7 +16885,7 @@ const BattleEngine = (() => {
     if (Array.isArray(snap.party) && snap.party.length) {
       Game.state.party = snap.party.map(h => Object.assign({}, h));
     }
-    if (snap.inventory) Game.state.inventory = Object.assign({}, snap.inventory);
+    // v6.16.0: Misafir kendi çantasını korur (Kurucu envanteri üzerine yazılmaz!)
     if (snap.summons) Game.state.summons = [...snap.summons];
     if (Array.isArray(snap.enemies)) {
       enemies = snap.enemies.map(e => Object.assign({}, e));
@@ -16924,7 +16948,14 @@ const BattleEngine = (() => {
     renderHUD(!needCmdRefresh);
   }
 
-  function exitCoopMirror(won, fled, updatedGuestHero, goldEarned) {
+  function exitCoopMirror(won, fled, updatedGuestHero, goldEarned = 0, battleId = 0) {
+    if (!coopMirror) return false;
+    if (battleId && mirrorBattleId && battleId !== mirrorBattleId) return false;
+    coopMirror = false;
+    active = false;
+    activeHeroIdx = -1;
+    mirrorBattleId = 0;
+    hostSilentExitHint = false;
     const updatedG = updatedGuestHero || (Game.state.party && Game.state.party.find(x => x._isCoopGuest)) || _savedGuestHero;
     if (updatedG) {
       const cleanG = JSON.parse(JSON.stringify(updatedG));
@@ -16934,17 +16965,13 @@ const BattleEngine = (() => {
       try { SafeStorage.set('ke_v30_last_hero', JSON.stringify(cleanG)); } catch (_) {}
       if (window.CoopP2P && CoopP2P.sendMyHeroUpdate) CoopP2P.sendMyHeroUpdate();
     }
-    if (_savedGuestInv) { Game.state.inventory = _savedGuestInv; _savedGuestInv = null; }
-    if (goldEarned > 0) Game.state.gold += goldEarned;
-    Game.autoSave && Game.autoSave(true);
+    _savedGuestInv = null;
     _savedGuestHero = null;
+    if (goldEarned > 0) Game.state.gold += goldEarned;
     if (window.SkillVFX32) SkillVFX32.clear('battle');
-    if (!coopMirror) return;
-    coopMirror = false;
-    active = false;
-    activeHeroIdx = -1;
     syncBattleStyleUI();
-    subMenu = null; activeChallenge = null; toggleBattleOpts(false);
+    subMenu = null; activeChallenge = null; inspectOpen = false; logPopupOpen = false;
+    toggleBattleOpts(false); renderInspectPopup(); renderLogPopup();
     const bs = document.getElementById('battle-screen');
     if (bs) bs.classList.remove('active');
     const mapObj = Game.maps[Game.state.mapId];
@@ -16952,6 +16979,14 @@ const BattleEngine = (() => {
     Game.updateTopHud();
     if (window.CoopActivities) CoopActivities.resetBattleState();
     if (window.CoopP2P) CoopP2P.updateHudIndicators();
+    Game.autoSave && Game.autoSave(true);
+    return true;
+  }
+
+  function forceExitCoopMirror() {
+    if (!coopMirror) return;
+    exitCoopMirror(false, true, null, 0, 0);
+    if (window.Game && Game.toast) Game.toast('🚪 Ortak savaş ekranından güvenle çıkıldı!');
   }
 
   function execRemoteGuestCmd(msg) {
@@ -16981,8 +17016,8 @@ const BattleEngine = (() => {
       case 'mix': executeMix(h, msg.arg); break;
       case 'combo': executeCombo(h, msg.arg); break;
       case 'summon': executeSummon(h, msg.arg); break;
-      case 'item': executeItem(h, msg.arg); break;
-      case 'orb': executeThrowOrb(h, msg.arg); break;
+      case 'item': executeItem(h, msg.arg, true); break;
+      case 'orb': executeThrowOrb(h, msg.arg, true); break;
       case 'row':
         h.row = h.row === 'back' ? 'front' : 'back';
         AudioEngine.sfx('menu'); setLog(`${h.row==='front'?'⚔️':'🛡️'} ${h.name} ${h.row==='front'?'ÖN HATA':'ARKA HATA'} geçti!`); renderHUD();
@@ -17108,6 +17143,8 @@ const BattleEngine = (() => {
     renderHUD();
     if (inspectOpen) renderInspectPopup();
     if (window.CoopActivities) CoopActivities.resetBattleState();
+    currentCoopBattleId = isJointCoopBattle ? (Date.now() * 100 + (++coopBattleSeq % 100)) : 0;
+    if (window.CoopP2P && CoopP2P.clearPendingBattleEnd) CoopP2P.clearPendingBattleEnd();
     if (isJointCoopBattle && window.CoopP2P && CoopP2P.isHostConnected()) { CoopP2P.broadcastBattleStart(getCoopSnapshot(true)); }
     if (window.CoopP2P) CoopP2P.updateHudIndicators();
   }
@@ -17232,6 +17269,8 @@ const BattleEngine = (() => {
         el.title = coopMirror ? 'Bu ayarı Co-op Kurucusu yönetir' : '';
       }
     });
+    const escBtn = document.getElementById('btn-coop-escape');
+    if (escBtn) escBtn.style.display = coopMirror ? '' : 'none';
   }
 
   function toggleBattleStyle() {
@@ -17400,7 +17439,13 @@ const BattleEngine = (() => {
       if (h.castAnim > 0) h.castAnim = Math.max(0, h.castAnim - dt * 2.2);
     });
 
-    if (coopMirror) return;
+    if (coopMirror) {
+      if (!hostSilentExitHint && lastCoopSyncAt > 0 && (performance.now() - lastCoopSyncAt) > 4500) {
+        hostSilentExitHint = true;
+        renderHUD();
+      }
+      return;
+    }
     if (window.CoopP2P && CoopP2P.isHostConnected()) {
       coopSyncAcc += dt;
       if (coopSyncAcc >= 0.09) { coopSyncAcc = 0; pushCoopSync(false); }
@@ -17724,13 +17769,7 @@ const BattleEngine = (() => {
       if (h.mp < cost) { Game.toast(`💧 Yetersiz MP! (${SKILLS[last.id].name} için ${cost} MP gerekli)`); return false; }
       executeSkill(h, last.id); return true;
     }
-    if (last.kind === 'combo') {
-      const cb = COMBOS.find(c => c.id === last.id);
-      const mpC = cb ? getSkillMpCost(h, cb.mp) : 999;
-      const aliveIds = getActiveParty().filter(m => m.hp > 0).map(m => m.id);
-      if (cb && cb.req.every(id => aliveIds.includes(id)) && h.mp >= mpC) { executeCombo(h, last.id); return true; }
-      Game.toast('💧 Kombo tekrarı için MP veya parti üyesi yetersiz!'); return false;
-    }
+
     return false;
   }
 
@@ -17744,43 +17783,6 @@ const BattleEngine = (() => {
   function performHeroAuto(h) {
     ensureValidTarget();
     const target = enemies[selectedTarget];
-    const allSk = window.SubJobSystem ? SubJobSystem.getHeroBattleSkills(h) : h.skills;
-    if (autoMode === 3 && window.GambitSystem) {
-      const rules = GambitSystem.getHeroGambits(h);
-      const actP = getActiveParty();
-      for (const r of rules) {
-        const condOk =
-          (r.cond === 'always') ||
-          (r.cond === 'ally_hp_45' && actP.some(m => m.hp > 0 && m.hp < m.maxHp * 0.45)) ||
-          (r.cond === 'ally_dead' && actP.some(m => m.hp <= 0)) ||
-          (r.cond === 'boss_charge' && enemies.some(e => e.alive && e.charging)) ||
-          (r.cond === 'enemy_weak' && target && allSk.some(sid => SKILLS[sid] && !SKILLS[sid].heal && target.weak.includes(SKILLS[sid].elem) && h.mp >= getSkillMpCost(h, SKILLS[sid].mp))) ||
-          (r.cond === 'limit_100' && (h.limit || 0) >= 100);
-        if (!condOk) continue;
-        if (r.act === 'heal_best') {
-          const hid = allSk.find(sid => SKILLS[sid]?.heal && h.mp >= getSkillMpCost(h, SKILLS[sid].mp));
-          if (hid) { executeSkill(h, hid); return; }
-        } else if (r.act === 'revive_ally') {
-          const rid = allSk.find(sid => SKILLS[sid]?.revive && h.mp >= getSkillMpCost(h, SKILLS[sid].mp));
-          if (rid) { executeSkill(h, rid); return; }
-          if ((Game.state.inventory.phoenix_down || 0) > 0 && !Game.state.draconian?.noPotions) { executeItem(h, 'phoenix_down'); return; }
-        } else if (r.act === 'break_boost') {
-          const wid = allSk.find(sid => SKILLS[sid] && !SKILLS[sid].heal && target && target.weak.includes(SKILLS[sid].elem) && h.mp >= getSkillMpCost(h, SKILLS[sid].mp));
-          if (wid) { executeSkill(h, wid); return; }
-          resolveHeroAttack(h, target, false); return;
-        } else if (r.act === 'weak_skill') {
-          const wid = allSk.find(sid => SKILLS[sid] && !SKILLS[sid].heal && target && target.weak.includes(SKILLS[sid].elem) && h.mp >= getSkillMpCost(h, SKILLS[sid].mp));
-          if (wid) { executeSkill(h, wid); return; }
-        } else if (r.act === 'limit_break' && (h.limit || 0) >= 100) {
-          executeLimit(h, h.limit2Unlocked ? 2 : 1); return;
-        } else if (r.act === 'defend_mp') {
-          executeDefend(h); return;
-        } else if (r.act === 'basic_attack') {
-          resolveHeroAttack(h, target, false); return;
-        }
-      }
-      resolveHeroAttack(h, target, false); return;
-    }
     if (autoMode === 2) {
       // AKILLI OTO: 1) Kritik yaralı varsa şifa at
       const hurt = Game.state.party.find(m => m.hp > 0 && m.hp < m.maxHp * 0.48);
@@ -18208,11 +18210,17 @@ const BattleEngine = (() => {
     finishHeroTurn(h);
   }
 
-  function executeItem(h, itemId) {
+  function executeItem(h, itemId, fromGuestInv = false) {
     if (Game.state.draconian?.noPotions) { setLog('🚫 Meydan Okuma Modu: Savaşta eşya kullanmak yasak!'); return; }
-    if ((Game.state.inventory[itemId] || 0) <= 0) return;
     const it = ITEMS[itemId]; if (!it) return;
-    Game.state.inventory[itemId]--; AudioEngine.sfx('heal');
+    if (fromGuestInv) {
+      if (window.CoopP2P && CoopP2P.sendGuestItemConsume) CoopP2P.sendGuestItemConsume(itemId);
+    } else {
+      if ((Game.state.inventory[itemId] || 0) <= 0) return;
+      Game.state.inventory[itemId]--;
+      if (Game.state.inventory[itemId] <= 0) delete Game.state.inventory[itemId];
+    }
+    AudioEngine.sfx('heal');
     if (it.isScroll) {
       if (it.scrollKind === 'meteor') {
         AudioEngine.sfx('summon');
@@ -18235,16 +18243,22 @@ const BattleEngine = (() => {
     finishHeroTurn(h);
   }
 
-  function executeThrowOrb(h, orbId) {
+  function executeThrowOrb(h, orbId, fromGuestInv = false) {
     ensureValidTarget(); const target = enemies[selectedTarget];
-    if (!target || !target.alive || (Game.state.inventory[orbId] || 0) <= 0) return;
+    if (!target || !target.alive) return;
+    if (!fromGuestInv && (Game.state.inventory[orbId] || 0) <= 0) return;
     if (window.PetIslandV25 && !PetIslandV25.hasWorldLicense()) {
       const st = PetIslandV25.getMasteryStatus();
       setLog(`🔒 Önce Kristal Pet Diyarı'nda Uzman Lisansı al! (Pet ${st.pets}/${st.req.pets} • Dövüşçü ${st.trainers}/${st.req.trainers} • Rozet ${st.badges}/${st.req.badges})`);
       return;
     }
     if (!target.catchable || target.boss) { setLog('❌ Boss veya bu tür yaratıklar küreyle yakalanamaz!'); return; }
-    Game.state.inventory[orbId]--;
+    if (fromGuestInv) {
+      if (window.CoopP2P && CoopP2P.sendGuestItemConsume) CoopP2P.sendGuestItemConsume(orbId);
+    } else {
+      Game.state.inventory[orbId]--;
+      if (Game.state.inventory[orbId] <= 0) delete Game.state.inventory[orbId];
+    }
     const orb = ITEMS[orbId] || ITEMS.crystal_orb;
     const chance = window.PokemonPetSystem ? PokemonPetSystem.calcCatchRate(target, orbId) : Math.min(0.95, (0.38 + (1 - target.hp / Math.max(1, target.maxHp)) * 0.55) * (orb.catchBonus || 1));
     const caught = Math.random() < chance;
@@ -18282,18 +18296,7 @@ const BattleEngine = (() => {
       h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * 0.05));
       h.mp = Math.min(h.maxMp, h.mp + 5);
     }
-    // Pair Bond Follow-Up Strike (Ücretsiz Takip Saldırısı!)
-    if (triggerFollowUp && window.SkitBondSystem) {
-      const aliveTgt = enemies.find(e => e.alive);
-      const partner = aliveTgt ? SkitBondSystem.getFollowUpPartner(h, getActiveParty()) : null;
-      if (partner && aliveTgt) {
-        partner.lunge = 0.9;
-        const pst = calcHeroStats(partner);
-        const fDmg = applyDamageToEnemy(aliveTgt, Math.max(8, Math.round(Math.max(pst.atk, pst.mag) * 0.95 - aliveTgt.def * 0.35)), 'light', 1, false, partner);
-        SkitBondSystem.addPairBond(h.id, partner.id, 0.25);
-        setLog(`🤝 TAKİP SALDIRISI! ${partner.name}, ${h.name}'a destek verip ${fDmg} hasar vurdu!`);
-      }
-    }
+
     challengeMetrics.heroTurns++;
     h.atb = 0; activeHeroIdx = -1; subMenu = null; actionLock = lockDelay(0.52);
     if (guardBuffTurns > 0) guardBuffTurns = Math.max(0, guardBuffTurns - 0.34);
@@ -18570,7 +18573,19 @@ const BattleEngine = (() => {
         if (rb.goldPct) extraGoldPct += rb.goldPct;
         if (rb.expPct) extraExpPct += rb.expPct;
       }
+      if (window.ExpTreeSystem) {
+        const etB = ExpTreeSystem.getHeroPassiveBonuses(h);
+        if (etB.goldPct) extraGoldPct += etB.goldPct;
+        if (etB.expPct) extraExpPct += etB.expPct;
+      }
     });
+    if (typeof GUARDIAN_BLESSINGS !== 'undefined' && Array.isArray(Game.state.summons)) {
+      Game.state.summons.forEach(sid => {
+        const gb = GUARDIAN_BLESSINGS[sid];
+        if (gb?.goldPct) extraGoldPct += gb.goldPct;
+        if (gb?.expPct) extraExpPct += gb.expPct;
+      });
+    }
     if (window.CoopActivities && window.CoopP2P && CoopP2P.isConnected()) {
       const coopPct = CoopActivities.getActiveBonusPct() + ((isJointCoopBattle || coopMirror) ? 25 : 0);
       extraGoldPct += coopPct;
@@ -18660,7 +18675,7 @@ const BattleEngine = (() => {
     closeBattle(true, false);
     if (wasBoss && Game.autoSave) Game.autoSave(true);
     if (!wasBoss && battleType === 'normal' && window.QoLv11 && !tutorialMode) QoLv11.offerRematch();
-    if (Game.state.party.length > 1 && (wasBoss || battleType === 'tower') && window.BattleReportSystem && !tutorialMode && !document.getElementById('modal-overlay')?.classList.contains('active') && !document.getElementById('dialogue-box')?.style?.display?.includes('block')) {
+    if ((wasBoss || battleType === 'tower') && window.BattleReportSystem && !tutorialMode && !document.getElementById('modal-overlay')?.classList.contains('active') && !document.getElementById('dialogue-box')?.style?.display?.includes('block')) {
       BattleReportSystem.show(_mvpSnap, _summaryTxt);
     }
     } catch (err) {
@@ -18673,11 +18688,15 @@ const BattleEngine = (() => {
   function handleDefeat() {
     active = false; AudioEngine.sfx('cancel');
     const isRogue = window.RogueTowerSystem && RogueTowerSystem.isActiveRun();
-    const wasBossOrArena = enemies.some(e => e.boss) || battleType === 'boss' || battleType === 'arena';
+    const bTypeSnap = battleType;
+    const isSpecialMode = ['tower', 'coop_tower', 'coop_raid', 'tournament'].includes(bTypeSnap);
+    const wasBossOrArena = enemies.some(e => e.boss) || bTypeSnap === 'boss' || bTypeSnap === 'arena';
     const retrySnapshot = lastBattleArgs ? { enemyIds: [...lastBattleArgs.enemyIds], opts: { ...lastBattleArgs.opts } } : null;
     Game.state.party.forEach(h => { h.hp = h.maxHp; h.mp = h.maxMp; h.status = null; h.buffs = { haste:0, atkUp:0, reflect:0 }; });
     closeBattle(false, false);
-    if (!isRogue) {
+    const modalAlreadyOpen = !!document.getElementById('modal-overlay')?.classList.contains('active');
+    const dlgAlreadyOpen = document.getElementById('dialogue-box')?.style?.display === 'block';
+    if (!isRogue && !isSpecialMode && !modalAlreadyOpen && !dlgAlreadyOpen) {
       if (wasBossOrArena && retrySnapshot) {
         Game.openModal('💫 Savaş Kaybedildi — Tekrar Dene?', `
           <div class="card-box" style="text-align:center;padding:18px">
@@ -18685,7 +18704,7 @@ const BattleEngine = (() => {
             <p style="font-size:13px;color:var(--muted)">Tüm partinin HP ve MP değerleri yenilendi. Yolu baştan yürümek yerine bu Boss savaşını hemen tekrar deneyebilirsin!</p>
             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
               <button class="jrpg-btn danger" style="padding:9px 18px" onclick="BattleEngine.retryLastBattle()">🔄 Boss'u Hemen Tekrar Dene!</button>
-              <button class="jrpg-btn cyan" style="padding:9px 16px" onclick="Game.closeModal();Game.openMainMenu('heroes','equip')">⚔️ Ekipman / Rün Düzenle</button>
+              <button class="jrpg-btn cyan" style="padding:9px 16px" onclick="Game.closeModal();Game.openMainMenu('heroes','status')">⚔️ Ekipman / Rün Düzenle</button>
               <button class="jrpg-btn" style="padding:9px 16px" onclick="Game.closeModal();Game.warpTo('village',19,14)">🏘️ Güneşli Köy'e Dön</button>
             </div>
           </div>
@@ -18707,6 +18726,8 @@ const BattleEngine = (() => {
 
   function closeBattle(won, fled) {
     const _wasHostCoop = !coopMirror && isJointCoopBattle && window.CoopP2P && CoopP2P.isHostConnected();
+    const _endedBattleId = currentCoopBattleId;
+    currentCoopBattleId = 0;
     if (window.SkillVFX32) SkillVFX32.clear('battle');
     active = false; coopMirror = false; isJointCoopBattle = false; inspectOpen = false; logPopupOpen = false; toggleBattleOpts(false); renderInspectPopup(); renderLogPopup(); 
     const bs = document.getElementById('battle-screen');
@@ -18725,7 +18746,7 @@ const BattleEngine = (() => {
         if (window.CoopP2P && CoopP2P.setPartnerHeroData) CoopP2P.setPartnerHeroData(_guestResultHero);
       }
     }
-    if (_wasHostCoop && window.CoopP2P) { CoopP2P.broadcastBattleEnd(won, fled, _guestResultHero, lastBattleGoldEarned || 0); }
+    if (_wasHostCoop && window.CoopP2P) { CoopP2P.broadcastBattleEnd(won, fled, _guestResultHero, lastBattleGoldEarned || 0, _endedBattleId); }
     if (window.CoopP2P && CoopP2P.isConnected()) { CoopP2P.sendMyHeroUpdate(); CoopP2P.updateHudIndicators(); }
     if (Game.autoSave) Game.autoSave(true);
     if (onEnd) { const cb = onEnd; onEnd = null; try { cb(won, fled); } catch (e) { console.error('battle onEnd error:', e); } }
@@ -19254,7 +19275,7 @@ const BattleEngine = (() => {
         radEl.classList.remove('has-sub');
         radEl.style.left = `${Math.round(ax)}px`;
         radEl.style.top  = `${Math.round(ay)}px`;
-        radEl.innerHTML = `<div class="radial-wait-pill">👑 ${CoopP2P.getPartnerName()} hamle seçiyor...</div>`;
+        radEl.innerHTML = `<div class="radial-wait-pill"><span>👑 ${CoopP2P.getPartnerName()} hamle seçiyor...</span>${hostSilentExitHint ? '<button class="jrpg-btn danger" style="padding:2px 8px;font-size:10.5px" onclick="BattleEngine.forceExitCoopMirror()">🚪 Senkron Çıkış</button>' : ''}</div>`;
         return;
       }
     }
@@ -19660,6 +19681,8 @@ const BattleEngine = (() => {
     start, retryLastBattle, toggleBattleOpts, triggerCrystalBlast, triggerChainFinisherExec, syncAfterV20Blast, canV20Act: () => active && actionLock <= 0, repeatLastAction, rematchLastBattle, canRematch: () => !!(lastBattleArgs && lastBattleArgs.opts?.type === 'normal'), update, renderCanvas, handleBattleKey, handleBattleGamepad,
     getCoopSnapshot, enterCoopMirror, applyCoopSync, exitCoopMirror, execRemoteGuestCmd, executeCoopSynergy, getSelectedTarget: () => selectedTarget,
     isCoopMirror: () => coopMirror,
+    getCoopBattleId: () => (coopMirror ? mirrorBattleId : currentCoopBattleId),
+    forceExitCoopMirror,
     isMyCoopTurn,
     coopTakeoverTurn: () => { hostOverrideTurn = true; AudioEngine.sfx('confirm'); renderHUD(); pushCoopSync(false); },
     refreshCoopHud: () => { if (active && !coopMirror && isJointCoopBattle && !(window.CoopP2P && CoopP2P.isHostConnected())) { hostOverrideTurn = true; coopTurnOwner = 'host'; } if (active) renderHUD(); },
@@ -19709,8 +19732,8 @@ const BattleEngine = (() => {
     useMix: (mid) => { if (activeHeroIdx === -1 || !isMyCoopTurn()) return; if (coopMirror) { CoopP2P.sendGuestBattleCmd('mix', mid, selectedTarget); subMenu = null; return; } executeMix(Game.state.party[activeHeroIdx], mid); pushCoopSync(true); },
     useCombo: (cid) => { if (activeHeroIdx === -1 || !isMyCoopTurn()) return; if (coopMirror) { CoopP2P.sendGuestBattleCmd('combo', cid, selectedTarget); subMenu = null; return; } executeCombo(Game.state.party[activeHeroIdx], cid); pushCoopSync(true); },
     useSummon: (sid) => { if (activeHeroIdx === -1 || !isMyCoopTurn()) return; if (coopMirror) { CoopP2P.sendGuestBattleCmd('summon', sid, selectedTarget); subMenu = null; return; } executeSummon(Game.state.party[activeHeroIdx], sid); pushCoopSync(true); },
-    useItem: (iid) => { if (activeHeroIdx === -1 || !isMyCoopTurn()) return; if (coopMirror) { CoopP2P.sendGuestBattleCmd('item', iid, selectedTarget); subMenu = null; return; } executeItem(Game.state.party[activeHeroIdx], iid); pushCoopSync(true); },
-    throwOrb: (oid) => { if (activeHeroIdx === -1 || !isMyCoopTurn()) return; if (coopMirror) { CoopP2P.sendGuestBattleCmd('orb', oid, selectedTarget); subMenu = null; return; } executeThrowOrb(Game.state.party[activeHeroIdx], oid); pushCoopSync(true); },
+    useItem: (iid) => { if (activeHeroIdx === -1 || !isMyCoopTurn()) return; if ((Game.state.inventory[iid] || 0) <= 0) { Game.toast('❌ Çantanda bu eşyadan kalmadı!'); return; } if (coopMirror) { CoopP2P.sendGuestBattleCmd('item', iid, selectedTarget); subMenu = null; return; } executeItem(Game.state.party[activeHeroIdx], iid); pushCoopSync(true); },
+    throwOrb: (oid) => { if (activeHeroIdx === -1 || !isMyCoopTurn()) return; if ((Game.state.inventory[oid] || 0) <= 0) { Game.toast('❌ Çantanda bu küreden kalmadı!'); return; } if (coopMirror) { CoopP2P.sendGuestBattleCmd('orb', oid, selectedTarget); subMenu = null; return; } executeThrowOrb(Game.state.party[activeHeroIdx], oid); pushCoopSync(true); },
     toggleSpeed: () => { speedMult = speedMult === 1 ? 2 : (speedMult === 2 ? 3 : 1); return speedMult; },
     cycleSpeedBtn: (btn) => { speedMult = speedMult === 1 ? 2 : (speedMult === 2 ? 3 : 1); if (btn) btn.textContent = '⚡ ' + speedMult + 'x'; AudioEngine.sfx('menu'); },
     toggleAuto: () => { autoMode = (autoMode + 1) % 3; return autoMode; },
@@ -21963,6 +21986,19 @@ const FarmSystem = (() => {
     openFarm();
   }
 
+  function grantFarmLifeskillYield() {
+    if (!window.LifeskillsV26) return { wheat: 0, cotton: 0, truffle: 0 };
+    LifeskillsV26.grantXp('farming', 25);
+    const fmLv = LifeskillsV26.getLevel('farming');
+    const wheat = fmLv >= 10 ? 3 : 2;
+    const cotton = fmLv >= 3 ? (fmLv >= 12 ? 2 : 1) : 0;
+    const truffle = (fmLv >= 6 && Math.random() < Math.min(0.75, 0.25 + (fmLv - 6) * 0.04)) ? 1 : 0;
+    Game.state.inventory.crop_wheat = (Game.state.inventory.crop_wheat || 0) + wheat;
+    if (cotton) Game.state.inventory.crop_cotton = (Game.state.inventory.crop_cotton || 0) + cotton;
+    if (truffle) Game.state.inventory.crop_truffle = (Game.state.inventory.crop_truffle || 0) + truffle;
+    return { wheat, cotton, truffle };
+  }
+
   function harvest(idx) {
     ensure();
     const p = Game.state.farm[idx];
@@ -21985,9 +22021,11 @@ const FarmSystem = (() => {
     Game.state.farm[idx] = null;
     Game.state.inventory.herb_sun = (Game.state.inventory.herb_sun || 0) + 1;
     Game.state.harvests = (Game.state.harvests || 0) + 1;
+    const lsY = grantFarmLifeskillYield();
     AudioEngine.sfx('levelup');
     if (window.AchievementSystem) AchievementSystem.checkAll();
-    Game.toast(`🌾 Hasat tamamlandı: ${sd.label} + 1x 🌻 Güneş Otu eklendi!`);
+    const lsTxt = lsY.wheat ? ` +${lsY.wheat}🌾${lsY.cotton ? ` +${lsY.cotton}☁️` : ''}${lsY.truffle ? ' +1🍄' : ''}` : '';
+    Game.toast(`🌾 Hasat: ${sd.label} + 1x 🌻${lsTxt} (+25 Çiftçilik XP)!`);
     openFarm();
   }
 
@@ -22007,7 +22045,7 @@ const FarmSystem = (() => {
 
   function harvestAll() {
     ensure();
-    let count = 0;
+    let count = 0, wTot = 0, cTot = 0, tTot = 0;
     for (let i = 0; i < Game.state.farm.length; i++) {
       const p = Game.state.farm[i];
       if (!p || !p.seedId) continue;
@@ -22024,12 +22062,15 @@ const FarmSystem = (() => {
       Game.state.farm[i] = null;
       Game.state.inventory.herb_sun = (Game.state.inventory.herb_sun || 0) + 1;
       Game.state.harvests = (Game.state.harvests || 0) + 1;
+      const lsY = grantFarmLifeskillYield();
+      wTot += lsY.wheat; cTot += lsY.cotton; tTot += lsY.truffle;
       count++;
     }
     if (count > 0) {
       AudioEngine.sfx('levelup');
       if (window.AchievementSystem) AchievementSystem.checkAll();
-      Game.toast(`🌾 ${count} parsel hasat edildi (+${count}x 🌻 Güneş Otu)!`);
+      const lsTxt = wTot ? ` +${wTot}🌾${cTot ? ` +${cTot}☁️` : ''}${tTot ? ` +${tTot}🍄` : ''}` : '';
+      Game.toast(`🌾 ${count} parsel hasat edildi (+${count}🌻${lsTxt} • +${count*25} Çiftçilik XP)!`);
     } else Game.toast('🌱 Henüz hasada hazır mahsul yok!');
     openFarm();
   }
@@ -22179,8 +22220,9 @@ const BountySystem = (() => {
             Game.state.inventory.ultra_orb = (Game.state.inventory.ultra_orb || 0) + 2;
             extra = ' + 2x Altın Küre';
           } else if (ITEMS[b.rewardItem]) {
-            Game.state.inventory[b.rewardItem] = (Game.state.inventory[b.rewardItem] || 0) + 1;
-            extra = ` + 1x ${ITEMS[b.rewardItem].name}`;
+            const rq = b.rewardQty || 1;
+            Game.state.inventory[b.rewardItem] = (Game.state.inventory[b.rewardItem] || 0) + rq;
+            extra = ` + ${rq}x ${ITEMS[b.rewardItem].name}`;
           }
           if (window.AchievementSystem) AchievementSystem.checkAll();
           Game.toast(`🎯 AV TAMAMLANDI! +${b.rewardGold} Altın${extra}!`);
@@ -22390,95 +22432,10 @@ window.AchievementSystem = AchievementSystem;
 
 // ---------------- 1. 3 KADEMELİ SINIF AĞACI (TIER 1 -> TIER 2 -> TIER 3) ----------------
 const ClassSystem = (() => {
-  let selectedHeroIdx = 0;
-
-  function getAvailablePromotions(hero) {
-    const tree = CLASS_TREES[hero.id];
-    if (!tree) return [];
-    const tier = hero.jobTier || 0;
-    if (tier === 0) {
-      if (hero.lv < tree.tier1Lv) return [];
-      return Object.values(tree.classes).filter(c => c.tier === 1);
-    }
-    const cur = tree.classes[hero.job];
-    if (!cur || !cur.next || !cur.next.length) return [];
-    const reqLv = tier === 1 ? tree.tier2Lv : tree.tier3Lv;
-    if (hero.lv < reqLv) return [];
-    return cur.next.map(id => tree.classes[id]).filter(Boolean);
-  }
-
-  function promote(heroIdx, classId) {
-    const h = Game.state.party[heroIdx];
-    const tree = CLASS_TREES[h.id];
-    if (!h || !tree || !tree.classes[classId]) return;
-    const avail = getAvailablePromotions(h);
-    if (!avail.some(c => c.id === classId)) return;
-
-    const cls = tree.classes[classId];
-    h.job = cls.id;
-    h.jobTier = cls.tier;
-    Object.entries(cls.bonus || {}).forEach(([k, v]) => { h[k] = (h[k] || 0) + v; });
-    if (cls.skill && !h.skills.includes(cls.skill)) h.skills.push(cls.skill);
-    h.hp = h.maxHp;
-    h.mp = h.maxMp;
-    AudioEngine.sfx('summon');
-    if (window.AchievementSystem) AchievementSystem.checkAll();
-    Game.toast(`⭐ SINIF TERFİSİ! ${h.name} artık ${cls.icon} ${cls.name}! (+${SKILLS[cls.skill]?.name || 'Yeni Güç'})`);
-    Game.updateTopHud();
-    openClassModal(heroIdx);
-  }
-
-  function openClassModal(heroIdx = selectedHeroIdx) {
-    if (window.Game && Game.state?.soloModeV30) { Game.openMainMenu('skills'); return; }
-    selectedHeroIdx = Math.min(heroIdx, Game.state.party.length - 1);
-    const h = Game.state.party[selectedHeroIdx] || Game.state.party[0];
-    const tree = CLASS_TREES[h.id];
-    const avail = getAvailablePromotions(h);
-    const availIds = avail.map(c => c.id);
-    const tier = h.jobTier || 0;
-    const nextReq = tier === 0 ? tree.tier1Lv : (tier === 1 ? tree.tier2Lv : (tier === 2 ? tree.tier3Lv : null));
-
-    const tiersHtml = [1, 2, 3].map(tNum => {
-      const reqLv = tNum === 1 ? tree.tier1Lv : (tNum === 2 ? tree.tier2Lv : tree.tier3Lv);
-      const list = Object.values(tree.classes).filter(c => c.tier === tNum);
-      return `
-        <div class="card-box" style="margin-bottom:9px">
-          <h3 style="margin-top:0">Kademe ${tNum} Sınıfları (Gerekli Seviye: Sv.${reqLv}+)</h3>
-          <div class="grid-2">
-            ${list.map(c => {
-              const isCur = h.job === c.id;
-              const canPick = availIds.includes(c.id);
-              const parentTxt = !c.parent ? 'Başlangıç Terfisi' :
-                (Array.isArray(c.parent) ? 'Önceki: ' + c.parent.map(pid => tree.classes[pid].name).join(' veya ') : 'Önceki: ' + tree.classes[c.parent].name);
-              const sk = SKILLS[c.skill];
-              return `<div class="tree-node ${isCur ? 'owned' : ''}">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <strong>${c.icon} ${c.name}</strong>
-                  ${isCur ? '<span class="badge done">Aktif Sınıf</span>' : (canPick ? '<span class="badge ready">TERFİYE HAZIR!</span>' : '')}
-                </div>
-                <div style="font-size:11px;color:var(--cyan);margin-top:2px">${parentTxt}</div>
-                <div style="font-size:11.5px;color:var(--muted);margin:4px 0">${c.desc}</div>
-                ${sk ? `<div style="font-size:11px;color:#fde047">✨ Yetenek: <strong>${sk.name}</strong> (${sk.mp} MP)</div>` : ''}
-                ${canPick ? `<button class="jrpg-btn primary" style="width:100%;margin-top:6px;padding:5px" onclick="ClassSystem.promote(${selectedHeroIdx},'${c.id}')">⭐ ${c.name} Sınıfına Yüksel!</button>` : ''}
-              </div>`;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    const html = `
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-        <div style="display:flex;gap:5px;flex-wrap:wrap">
-          ${Game.state.party.map((m, i) => `<button class="jrpg-btn ${i === selectedHeroIdx ? 'primary' : ''}" style="padding:5px 9px;font-size:12px" onclick="ClassSystem.openClassModal(${i})">${m.name} (Sv.${m.lv})</button>`).join('')}
-        </div>
-        <span class="badge">Mevcut: ${getHeroClassName(h)} (Kademe ${tier}/3)${nextReq ? ` • Sonraki Terfi: Sv.${nextReq}` : ' • MAKSİMUM!'}</span>
-      </div>
-      ${tiersHtml}
-    `;
-    Game.openModal('⭐ 3 Kademeli Sınıf Terfi Ağacı', html);
-  }
-
+  // V6.16.2: Eski 4-kahraman terfi ağacı yerine MMORPG Uzmanlık (Spec) ekranına yönlendirir.
+  function getAvailablePromotions() { return []; }
+  function promote() { if (window.Game) Game.openMainMenu('skills', 'spellbook'); }
+  function openClassModal() { if (window.Game) Game.openMainMenu('skills', 'spellbook'); }
   return { getAvailablePromotions, promote, openClassModal };
 })();
 
@@ -24703,7 +24660,7 @@ const ForgeV5 = (() => {
     AudioEngine.sfx('levelup');
     Game.toast(`🛡️ ${h.name} zırhı +${nextA} seviyesine yükseltildi!`);
     Game.updateTopHud();
-    Game.openMainMenu('forge');
+    Game.openMainMenu('bag', 'all');
   }
 
   function enchantHeroGear(idx) {
@@ -24716,7 +24673,7 @@ const ForgeV5 = (() => {
     AudioEngine.sfx('summon');
     Game.toast(`✨ EFSUNLANDI! ${h.name} artık ${rolled.icon} ${rolled.name} özelliğine sahip!`);
     Game.updateTopHud();
-    Game.openMainMenu('forge');
+    Game.openMainMenu('bag', 'all');
   }
 
   function salvageEquip(eid) {
@@ -24733,7 +24690,7 @@ const ForgeV5 = (() => {
     AudioEngine.sfx('mine');
     Game.toast(`♻️ ${eq.name} parçalandı → +${refundG}G & 1x ${ITEMS[mat].name}!`);
     Game.updateTopHud();
-    Game.openMainMenu('forge');
+    Game.openMainMenu('bag', 'all');
   }
 
   return { getHeroSetBonuses, getHeroEnchant, upgradeArmor, enchantHeroGear, salvageEquip };
@@ -25822,7 +25779,7 @@ const V6Systems = (() => {
       AudioEngine.sfx('confirm');
       Game.updateTopHud();
       Game.toast(`✏️ Kahramanın yeni adı: ${h.name}!`);
-      Game.openMainMenu('heroes', 'party');
+      Game.openMainMenu('heroes', 'status');
     }, { maxLength: 14, placeholder: 'Yeni isim...' });
   }
 
@@ -25872,26 +25829,6 @@ const V6Systems = (() => {
   }
 
   // ---- Front / Back Row & Active 4 / Reserve Swap ----
-  function toggleRow(heroIdx) {
-    ensure();
-    const h = Game.state.party[heroIdx];
-    if (!h) return;
-    h.row = h.row === 'back' ? 'front' : 'back';
-    AudioEngine.sfx('menu');
-    Game.toast(`${h.row === 'front' ? '⚔️' : '🛡️'} ${h.name} → ${h.row === 'front' ? 'ÖN HAT (+%15 Fiziksel)' : 'ARKA HAT (-%30 Alınan Fiziksel)'}`);
-    Game.openMainMenu('heroes', 'status');
-  }
-
-  function swapPartyOrder(idxA, idxB) {
-    const p = Game.state.party;
-    if (!p[idxA] || !p[idxB]) return;
-    const tmp = p[idxA]; p[idxA] = p[idxB]; p[idxB] = tmp;
-    AudioEngine.sfx('confirm');
-    Game.updateTopHud();
-    Game.toast(`🔄 ${p[idxA].name} ↔ ${p[idxB].name} yer değiştirdi!`);
-    Game.openMainMenu('heroes', 'status');
-  }
-
   function cycleHeroPalette(heroIdx) {
     ensure();
     const h = Game.state.party[heroIdx];
@@ -25921,7 +25858,7 @@ const V6Systems = (() => {
       if (chosen && chosen.cls) vp.classList.add(chosen.cls);
     }
     AudioEngine.sfx('confirm');
-    Game.openMainMenu('system', 'prefs');
+    Game.openMainMenu('system', 'all');
   }
 
   // ---- Astral Abyss 4 Wings & Omega Check ----
@@ -25942,7 +25879,7 @@ const V6Systems = (() => {
 
   return {
     ensure, applyDynamicNames, renameHero, openNewGameSetup, confirmNewGameSetup,
-    recruitVael, toggleRow, swapPartyOrder, cycleHeroPalette, getPaletteFilter,
+    recruitVael, cycleHeroPalette, getPaletteFilter,
     setUiTheme, getAstralWingsStatus, isOmegaUnlocked
   };
 })();
@@ -26111,7 +26048,7 @@ const OmegaForgeSystem = (() => {
     if (window.AchievementSystem) AchievementSystem.checkAll();
     Game.updateTopHud();
     Game.toast(`🌌 MİTİK UYANIŞ! ${EQUIPMENT[r.to].name} uyandırıldı!`);
-    Game.openMainMenu('bag', 'forge');
+    Game.openMainMenu('bag', 'all');
   }
 
   function renderOmegaForgeHtml() {
@@ -26751,165 +26688,20 @@ const V7Systems = (() => {
 
 // ---------------- 2. ÇİFT SINIF / ALT SINIF (SUB-JOB) ----------------
 const SubJobSystem = (() => {
-  let heroIdx = 0;
-
-  function getSubJobOptions(hero) {
-    const opts = [];
-    Object.entries(CLASS_TREES).forEach(([ownerId, tree]) => {
-      if (ownerId === hero.id) return;
-      Object.values(tree.classes).forEach(cls => {
-        if (cls.tier <= Math.max(1, hero.jobTier || 1)) {
-          opts.push({ ...cls, ownerId });
-        }
-      });
-    });
-    return opts;
-  }
-
-  function getSubJobDef(hero) {
-    if (!hero || !hero.subJob) return null;
-    for (const [ownerId, tree] of Object.entries(CLASS_TREES)) {
-      if (tree.classes[hero.subJob]) return { ...tree.classes[hero.subJob], ownerId };
-    }
-    return null;
-  }
-
-  function getSubJobStatBonus(hero) {
-    const def = getSubJobDef(hero);
-    const out = { atk: 0, def: 0, mag: 0, spd: 0, crit: 0 };
-    if (!def || !def.bonus) return out;
-    Object.entries(def.bonus).forEach(([k, v]) => {
-      if (k in out) out[k] = Math.max(1, Math.round(v * 0.45));
-    });
-    return out;
-  }
-
-  function getHeroBattleSkills(hero) {
-    const list = [...(hero.skills || [])];
-    const def = getSubJobDef(hero);
-    if (def) {
-      if (def.skill && !list.includes(def.skill)) list.push(def.skill);
-      const baseHero = HERO_TEMPLATES[def.ownerId];
-      if (baseHero && baseHero.skills) {
-        baseHero.skills.slice(0, 2).forEach(s => { if (!list.includes(s)) list.push(s); });
-      }
-    }
-    return list;
-  }
-
-  function equipSubJob(hIdx, classId) {
-    const h = Game.state.party[hIdx];
-    if (!h) return;
-    h.subJob = classId || null;
-    Game.state.flags.used_subjob = true;
-    AudioEngine.sfx('levelup');
-    if (window.AchievementSystem) AchievementSystem.checkAll();
-    const def = getSubJobDef(h);
-    Game.toast(def ? `⚔️ ${h.name} Alt Sınıfı: ${def.icon} ${def.name} (+%45 stat & ekstra yetenekler)!` : `⚔️ ${h.name} Alt Sınıfı çıkarıldı.`);
-    openModal(hIdx);
-  }
-
-  function openModal(idx = heroIdx) {
-    heroIdx = Math.min(idx, Game.state.party.length - 1);
-    const h = Game.state.party[heroIdx] || Game.state.party[0];
-    const cur = getSubJobDef(h);
-    const opts = getSubJobOptions(h);
-
-    const html = `
-      <div class="card-box rar-rare" style="margin-bottom:10px;font-size:12px">
-        ⚔️ <strong>Çift Sınıf / Alt Sınıf (Sub-Job) Akademisi:</strong> Ana sınıfının yanına başka bir kahramanın sınıfını tak! Alt sınıfının <strong>%45 stat bonusunu</strong> ve <strong>tüm temel + sınıf yeteneklerini</strong> savaşta kullan!
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-        <div style="display:flex;gap:5px;flex-wrap:wrap">
-          ${Game.state.party.map((m, i) => `<button class="jrpg-btn ${i===heroIdx?'primary':''}" style="padding:5px 9px;font-size:11.5px" onclick="SubJobSystem.openModal(${i})">${m.name}</button>`).join('')}
-        </div>
-        <span class="badge ready">Aktif Alt Sınıf: ${cur ? `${cur.icon} ${cur.name}` : 'Yok'}</span>
-      </div>
-      <div class="grid-3">
-        ${opts.map(c => {
-          const isAct = h.subJob === c.id;
-          const sk = SKILLS[c.skill];
-          return `<div class="card-box ${isAct ? 'rar-legendary' : ''}" style="font-size:11.5px">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <strong>${c.icon} ${c.name}</strong>
-              <span class="badge">T${c.tier}</span>
-            </div>
-            <div style="color:var(--muted);margin:4px 0">✨ +${sk ? sk.name : 'Özel Yetenek'} &amp; %45 Stat</div>
-            <button class="jrpg-btn ${isAct?'danger':'cyan'}" style="width:100%;font-size:11px;padding:4px" onclick="SubJobSystem.equipSubJob(${heroIdx},'${isAct ? '' : c.id}')">${isAct ? 'Çıkar' : '⚔️ Alt Sınıf Tak'}</button>
-          </div>`;
-        }).join('')}
-      </div>
-    `;
-    Game.openModal('⚔️ Çift Sınıf / Alt Sınıf Akademisi', html, '', { navKey: 'subjob_' + heroIdx, reopenFn: () => openModal(heroIdx) });
-  }
-
-  return { getSubJobDef, getSubJobStatBonus, getHeroBattleSkills, equipSubJob, openModal };
+  // V6.16.2: Eski 4-kahraman Alt Sınıf sistemi kaldırıldı (yerine 12 Sınıf x 3 Uzmanlık aktif).
+  return {
+    getSubJobDef: () => null,
+    getSubJobStatBonus: () => ({ atk: 0, def: 0, mag: 0, spd: 0, crit: 0 }),
+    getHeroBattleSkills: (h) => (h && h.skills) ? [...h.skills] : [],
+    equipSubJob: () => {},
+    openModal: () => { if (window.Game) Game.openMainMenu('skills', 'spellbook'); }
+  };
 })();
 
 // ---------------- 3. GAMBİT SİSTEMİ (FF XII TARZI ÖZEL AI) ----------------
 const GambitSystem = (() => {
-  let heroIdx = 0;
-
-  function getDefaultGambits(heroId) {
-    if (heroId === 'arda') {
-      return [
-        { cond: 'ally_dead',   act: 'revive_ally' },
-        { cond: 'ally_hp_45',  act: 'heal_best' },
-        { cond: 'enemy_weak',  act: 'weak_skill' },
-        { cond: 'always',      act: 'basic_attack' }
-      ];
-    }
-    return [
-      { cond: 'boss_charge', act: 'break_boost' },
-      { cond: 'limit_100',   act: 'limit_break' },
-      { cond: 'enemy_weak',  act: 'weak_skill' },
-      { cond: 'bp_3',        act: 'boost_attack' }
-    ];
-  }
-
-  function getHeroGambits(hero) {
-    V7Systems.ensure();
-    if (!Game.state.gambits[hero.id]) Game.state.gambits[hero.id] = getDefaultGambits(hero.id);
-    return Game.state.gambits[hero.id];
-  }
-
-  function setRule(hId, slotIdx, field, val) {
-    V7Systems.ensure();
-    if (!Game.state.gambits[hId]) Game.state.gambits[hId] = getDefaultGambits(hId);
-    Game.state.gambits[hId][slotIdx][field] = val;
-    AudioEngine.sfx('menu');
-  }
-
-  function openModal(idx = heroIdx) {
-    heroIdx = Math.min(idx, Game.state.party.length - 1);
-    const h = Game.state.party[heroIdx] || Game.state.party[0];
-    const rules = getHeroGambits(h);
-
-    const html = `
-      <div class="card-box rar-epic" style="margin-bottom:10px;font-size:12px">
-        🧠 <strong>Taktik Kural Sistemi (Gambit):</strong> Savaş ekranında Oto-Savaşı <strong>🧠 OTO: GAMBİT</strong> moduna aldığında her kahraman aşağıdaki kuralları 1'den 4'e öncelik sırasıyla uygular!
-      </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">
-        ${Game.state.party.map((m, i) => `<button class="jrpg-btn ${i===heroIdx?'primary':''}" style="padding:5px 9px;font-size:11.5px" onclick="GambitSystem.openModal(${i})">${m.name}</button>`).join('')}
-      </div>
-      <div>
-        ${rules.map((r, i) => `
-          <div class="gambit-row">
-            <strong style="color:var(--gold);text-align:center">#${i + 1}</strong>
-            <select onchange="GambitSystem.setRule('${h.id}',${i},'cond',this.value)">
-              ${GAMBIT_CONDITIONS.map(c => `<option value="${c.id}" ${r.cond===c.id?'selected':''}>EĞER: ${c.label}</option>`).join('')}
-            </select>
-            <select onchange="GambitSystem.setRule('${h.id}',${i},'act',this.value)">
-              ${GAMBIT_ACTIONS.map(a => `<option value="${a.id}" ${r.act===a.id?'selected':''}>YAP: ${a.label}</option>`).join('')}
-            </select>
-          </div>
-        `).join('')}
-      </div>
-    `;
-    Game.openModal(`🧠 Gambit AI Düzenleyici — ${h.name}`, html, '', { navKey: 'gambit_' + heroIdx, reopenFn: () => openModal(heroIdx) });
-  }
-
-  return { getHeroGambits, setRule, openModal };
+  // V6.16.2: Eski 4-kahraman Gambit AI sistemi temizlendi.
+  return { getHeroGambits: () => [], setRule: () => {}, openModal: () => {} };
 })();
 
 // ---------------- 4. ⛵ DENİZ KALYONU & DENİZ TOPU DÜELLOSU ----------------
@@ -27131,133 +26923,15 @@ const NavalSystem = (() => {
 
 // ---------------- 5. 💬 PORTRELİ KAMP SOHBETLERİ (SKITS) & İKİLİ TAKİP SALDIRISI ----------------
 const SkitBondSystem = (() => {
-  let activeSkit = null;
-  let lineIdx = 0;
-
-  function pairKey(idA, idB) { return [idA, idB].sort().join('_'); }
-
-  function addPairBond(idA, idB, amt = 1) {
-    V7Systems.ensure();
-    const k = pairKey(idA, idB);
-    Game.state.pairBonds[k] = Math.min(10, (Game.state.pairBonds[k] || 0) + amt);
-  }
-
-  function getPairBond(idA, idB) {
-    V7Systems.ensure();
-    return Game.state.pairBonds[pairKey(idA, idB)] || 0;
-  }
-
-  function getFollowUpPartner(attacker, activeParty) {
-    const others = activeParty.filter(m => m.id !== attacker.id && m.hp > 0);
-    if (!others.length) return null;
-    // Sort by pair bond descending; base 22% + 6% per pair bond level!
-    others.sort((x, y) => getPairBond(attacker.id, y.id) - getPairBond(attacker.id, x.id));
-    const best = others[0];
-    const lvl = getPairBond(attacker.id, best.id);
-    const chance = 0.20 + lvl * 0.06;
-    return Math.random() < chance ? best : null;
-  }
-
-  function openSkitsHub() {
-    V7Systems.ensure();
-    const partyIds = Game.state.party.map(h => h.id);
-    const avail = PAIR_SKITS.filter(sk => partyIds.includes(sk.a) && partyIds.includes(sk.b));
-    const html = `
-      <div class="card-box rar-rare" style="margin-bottom:10px;font-size:12px">
-        💬 <strong>Portreli Kamp Sohbetleri (JRPG Skits) &amp; İkili Takip Saldırıları:</strong> İkili sohbetleri izledikçe kahraman çiftleri arasındaki bağ güçlenir! Bağı güçlü çiftler savaşta kritik/kalkan kırma anında birbirine <strong>ücretsiz Takip Saldırısı (Follow-Up)</strong> yapar!
-      </div>
-      <div class="grid-2">
-        ${avail.map(sk => {
-          const hA = Game.state.party.find(x => x.id === sk.a);
-          const hB = Game.state.party.find(x => x.id === sk.b);
-          const bLv = getPairBond(sk.a, sk.b);
-          const seen = !!Game.state.skitsSeen[sk.id];
-          return `<div class="card-box ${seen ? 'rar-rare' : 'rar-legendary'}">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <strong>💬 ${sk.title}</strong>
-              <span class="badge ${seen?'done':'ready'}">${seen ? `Bağ Sv.${bLv}` : 'YENİ!'}</span>
-            </div>
-            <div style="font-size:11.5px;color:var(--muted);margin:4px 0 8px">${hA.name} ❤️ ${hB.name} • Takip Şansı: %${Math.round((0.20 + bLv * 0.06)*100)}</div>
-            <button class="jrpg-btn primary" style="width:100%;font-size:11.5px" onclick="SkitBondSystem.playSkit('${sk.id}')">🎭 Sohbeti İzle</button>
-          </div>`;
-        }).join('') || '<div class="card-box">Partine daha fazla kahraman katıldıkça yeni ikili sohbetler açılacak!</div>'}
-      </div>
-    `;
-    Game.openModal('💬 Portreli Kamp Sohbetleri & İkili Bağlar', html, '', { navKey: 'skits_hub', reopenFn: () => openSkitsHub() });
-  }
-
-  function playSkit(skId) {
-    activeSkit = PAIR_SKITS.find(x => x.id === skId);
-    if (!activeSkit) return;
-    lineIdx = 0;
-    renderSkitFrame();
-  }
-
-  function renderSkitFrame() {
-    const sk = activeSkit;
-    const line = sk.lines[lineIdx];
-    const hA = Game.state.party.find(x => x.id === sk.a) || HERO_TEMPLATES[sk.a];
-    const hB = Game.state.party.find(x => x.id === sk.b) || HERO_TEMPLATES[sk.b];
-    const spHero = line.who === sk.a ? hA : hB;
-    const txt = window.V6Systems ? V6Systems.applyDynamicNames(line.text) : line.text;
-    const isLast = lineIdx >= sk.lines.length - 1;
-
-    const html = `
-      <div class="skit-stage">
-        <div class="skit-actor ${line.who===sk.a?'speaking':'dimmed'}">
-          <canvas class="hero-portrait skit-cv" data-hid="${sk.a}" data-mood="${line.who===sk.a?line.mood:'happy'}" width="96" height="106"></canvas>
-          <div style="font-size:12px;font-weight:800;color:#fde047;margin-top:4px">${hA.name}</div>
-        </div>
-        <div style="font-size:24px;align-self:center">🔥</div>
-        <div class="skit-actor ${line.who===sk.b?'speaking':'dimmed'}">
-          <canvas class="hero-portrait skit-cv" data-hid="${sk.b}" data-mood="${line.who===sk.b?line.mood:'happy'}" width="96" height="106"></canvas>
-          <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-top:4px">${hB.name}</div>
-        </div>
-      </div>
-      <div class="card-box" style="min-height:84px">
-        <strong style="color:var(--gold)">${spHero.name}:</strong>
-        <p style="font-size:13.5px;line-height:1.5;margin:6px 0 0">${txt}</p>
-      </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
-        <button class="jrpg-btn primary" onclick="SkitBondSystem.nextLine()">${isLast ? '❤️ Sohbeti Bitir (+3 İkili Bağ!)' : 'Devam ➡'}</button>
-      </div>
-    `;
-    Game.openModal(`💬 Kamp Sohbeti: ${sk.title}`, html, '', {
-      skipHistory: true,
-      onRender: () => {
-        document.querySelectorAll('canvas.skit-cv').forEach(cv => {
-          const hid = cv.getAttribute('data-hid');
-          const mood = cv.getAttribute('data-mood') || 'happy';
-          const h = Game.state.party.find(x => x.id === hid) || HERO_TEMPLATES[hid];
-          const ctx = cv.getContext('2d');
-          ctx.clearRect(0, 0, cv.width, cv.height);
-          SpriteArt.drawHero(ctx, hid, cv.width / 2, cv.height * 0.63, 0.3, {
-            dir: 'down', scale: 2.15, jobTier: h.jobTier || 0, job: h.job || '', mood
-          });
-        });
-      }
-    });
-  }
-
-  function nextLine() {
-    if (!activeSkit) return;
-    lineIdx++;
-    if (lineIdx >= activeSkit.lines.length) {
-      const firstTime = !Game.state.skitsSeen[activeSkit.id];
-      Game.state.skitsSeen[activeSkit.id] = true;
-      addPairBond(activeSkit.a, activeSkit.b, firstTime ? 3 : 1);
-      Game.state.bond = Math.min(100, (Game.state.bond || 0) + (firstTime ? 5 : 1));
-      AudioEngine.sfx('levelup');
-      Game.toast(`❤️ İkili Dostluk Bağı güçlendi! (Takip Saldırısı şansı arttı!)`);
-      activeSkit = null;
-      openSkitsHub();
-    } else {
-      AudioEngine.sfx('menu');
-      renderSkitFrame();
-    }
-  }
-
-  return { addPairBond, getPairBond, getFollowUpPartner, openSkitsHub, playSkit, nextLine };
+  // V6.16.2: Eski 4-kahraman İkili Kamp Sohbeti temizlendi.
+  return {
+    addPairBond: () => {},
+    getPairBond: () => 0,
+    getFollowUpPartner: () => null,
+    openSkitsHub: () => {},
+    playSkit: () => {},
+    nextLine: () => {}
+  };
 })();
 
 // ---------------- 6. 🏰 GÜNEŞLİ KÖY -> KRİSTAL BAŞKENTİ (8 ÖZEL USTA) ----------------
@@ -27303,7 +26977,7 @@ const CapitalMastersSystem = (() => {
     AudioEngine.sfx('coin');
     Game.updateTopHud();
     Game.toast(`🏰 Kristal Başkenti vergisi toplandı: +${g} Altın!`);
-    Game.openMainMenu('journal', 'capital');
+    Game.openMainMenu('journal', 'all');
   }
 
   function renderHtml() {
@@ -27359,9 +27033,8 @@ const ExpeditionSystem = (() => {
     if (Game.state.expeditions.length >= 2) { Game.toast('🧭 Aynı anda en fazla 2 aktif sefer gönderebilirsin!'); return; }
     const z = EXPEDITION_ZONES.find(x => x.id === zoneId);
     if (!z) return;
-    const reserveNames = Game.state.party.slice(4).map(h => h.name);
-    const petNames = (Game.state.pets || []).slice(0, 2).map(p => p.name);
-    const squad = [...reserveNames, ...petNames].slice(0, 3).join(', ') || 'Köy İzci Ekibi';
+    const petNames = (Game.state.pets || []).slice(0, 3).map(p => p.name);
+    const squad = petNames.length ? petNames.join(', ') : 'Köy İzci Ekibi';
     Game.state.expeditions.push({ uid: 'ex_' + Date.now(), zoneId, squad, progress: 0, startTime: Date.now(), done: false });
     AudioEngine.sfx('confirm');
     Game.toast(`🧭 Keşif Seferi yola çıktı: ${z.name} (${squad})!`);
@@ -27506,27 +27179,7 @@ const SplitPartySystem = (() => {
     }
     return false;
   }
-
-  function switchTeam() {
-    V7Systems.ensure();
-    const mapObj = Game.maps[Game.state.mapId];
-    if (!mapObj || !mapObj.isSplitDungeon) return;
-    const sp = Game.state.splitParty;
-    if (sp.activeTeam === 'A') {
-      sp.teamA = { x: Game.state.px, y: Game.state.py };
-      sp.activeTeam = 'B';
-      Game.state.px = sp.teamB.x; Game.state.py = sp.teamB.y;
-    } else {
-      sp.teamB = { x: Game.state.px, y: Game.state.py };
-      sp.activeTeam = 'A';
-      Game.state.px = sp.teamA.x; Game.state.py = sp.teamA.y;
-    }
-    AudioEngine.sfx('confirm');
-    Game.updateTopHud();
-    Game.toast(`👥 Takım ${sp.activeTeam} kontrolüne geçildi!${isPlatePressed() ? ' 🔓 Basınç Plakası basılı — Boss kapısı AÇIK!' : ''}`);
-  }
-
-  return { isPlatePressed, switchTeam };
+  return { isPlatePressed };
 })();
 
 // ---------------- 10. 🪞 IŞIK AYNALARI TAPINAĞI (BLOK İTME + LAZER RAYCAST) ----------------
@@ -27615,7 +27268,7 @@ const BattleReportSystem = (() => {
     const mvp = rows[0];
     const html = `
       <div class="mvp-banner">
-        <div style="font-size:12px;color:#fde047;font-weight:800;letter-spacing:1px">🏆 MAÇIN EN DEĞERLİ KAHRAMANI (MVP)</div>
+        <div style="font-size:12px;color:#fde047;font-weight:800;letter-spacing:1px">${rows.length > 1 ? '🏆 MAÇIN EN DEĞERLİ KAHRAMANI (MVP)' : '🏆 ZAFER PERFORMANS RAPORU'}</div>
         <div style="font-size:20px;font-weight:900;color:#fff;margin:4px 0">⭐ ${mvp.h.name} ⭐</div>
         <div style="font-size:12px;color:#cbd5e1">Toplam Hasar: <strong>${mvp.dmg}</strong> • Kırılan Kalkan: <strong>${mvp.breaks}</strong> • Şifa: <strong>${mvp.heals}</strong></div>
       </div>
@@ -28118,7 +27771,7 @@ const V10Systems = (() => {
     AudioEngine.sfx('victory');
     Game.toast(`🏆 ${ms.label} alındı: ${ms.desc}!`);
     Game.updateTopHud();
-    if (document.getElementById('modal-overlay')?.classList.contains('active')) Game.openMainMenu('journal', 'collection');
+    if (document.getElementById('modal-overlay')?.classList.contains('active')) Game.openMainMenu('journal', 'all');
   }
 
   function renderCollectionHtml() {
@@ -28157,7 +27810,7 @@ const V10Systems = (() => {
       </div>`;
   }
 
-  function openCollectionModal() { Game.openMainMenu('journal', 'collection'); }
+  function openCollectionModal() { Game.openMainMenu('journal', 'all'); }
 
   function autoSellJunk() {
     const inv = Game.state.inventory;
@@ -28181,7 +27834,7 @@ const V10Systems = (() => {
     AudioEngine.sfx('coin');
     Game.toast(`🧹 ${soldCount} fazla malzeme satıldı → +${earned}G! (Nadir cevherler korundu)`);
     Game.updateTopHud();
-    Game.openMainMenu('bag', 'items');
+    Game.openMainMenu('bag', 'all');
   }
 
   function applyBattlePreset(mode) {
@@ -28203,7 +27856,7 @@ const V10Systems = (() => {
     }
     if (v10) v10.preset = mode;
     AudioEngine.sfx('confirm');
-    Game.openMainMenu('system', 'prefs');
+    Game.openMainMenu('system', 'all');
   }
 
   return {
@@ -28251,7 +27904,7 @@ const QoLv11 = (() => {
     if (window.AudioEngine) AudioEngine.sfx('menu');
     Game.toast(`🎚️ Karşılaşma Sıklığı: ${lbl}`);
     updateQuickDrawerLabels();
-    if (refreshPrefs) Game.openMainMenu('system', 'prefs');
+    if (refreshPrefs) Game.openMainMenu('system', 'all');
     return next;
   }
 
@@ -28271,7 +27924,7 @@ const QoLv11 = (() => {
     const map = { normal: 'Normal', fast: 'Hızlı (2.5x)', instant: 'Anında' };
     if (window.AudioEngine) AudioEngine.sfx('menu');
     Game.toast(`💬 Diyalog Hızı: ${map[s.dialogueSpeed]}`);
-    if (refreshPrefs) Game.openMainMenu('system', 'prefs');
+    if (refreshPrefs) Game.openMainMenu('system', 'all');
     return s.dialogueSpeed;
   }
 
@@ -28312,7 +27965,7 @@ const QoLv11 = (() => {
     if (window.AudioEngine) AudioEngine.sfx('menu');
     Game.toast(s.compactHud ? '👁️ Sade HUD: AÇIK (Geniş Harita Görüşü)' : '👁️ Sade HUD: KAPALI (Tam Bilgi)');
     updateQuickDrawerLabels();
-    if (refreshPrefs) Game.openMainMenu('system', 'prefs');
+    if (refreshPrefs) Game.openMainMenu('system', 'all');
     return s.compactHud;
   }
 
@@ -28364,8 +28017,8 @@ const QoLv11 = (() => {
     if (ev) ev.stopPropagation();
     if (!window.Game || !Game.getNotifications) return;
     const n = Game.getNotifications();
-    if (n.heroes) { Game.openMainMenu('heroes', 'class'); return; }
-    if (n.journal) { Game.openMainMenu('journal', 'quests'); return; }
+    if (n.heroes) { Game.openMainMenu('skills', 'spellbook'); return; }
+    if (n.journal) { Game.openMainMenu('journal', 'all'); return; }
     if (n.bag && window.FarmSystem) { FarmSystem.openFarm(); return; }
     if (n.companions && window.PetExtras) { PetExtras.openPetRanch(); return; }
     Game.openMainMenu();
@@ -32399,7 +32052,6 @@ const PokemonPetSystem = (() => {
     if (window.LifeskillsV26) {
       const ls = LifeskillsV26.ensureState();
       if (ls?.skills?.petcare?.lv >= 15) rate *= 1.25;
-      if (ls?.bardBuff?.shinyBoost && ls.bardBuff.battles > 0) rate *= 2.0;
     }
     return Math.min(0.50, rate);
   }
@@ -37468,6 +37120,12 @@ const CoopP2P = (() => {
   let relayKeepAliveTimer = null;
   let relayReconnectTimer = null;
   let relayHelloTimer = null;
+  let battleEndRetryTimers = [];
+  let lastEndedBattleInfo = null;
+  let guestHostOutCount = 0;
+  function clearPendingBattleEnd() {
+    while (battleEndRetryTimers.length) clearTimeout(battleEndRetryTimers.pop());
+  }
   let relayOutSeq = 0;
   let relayOutQueue = [];
   let relayChunkBuf = {};
@@ -38031,6 +37689,7 @@ const CoopP2P = (() => {
       } catch (_) {}
     };
     pollNtfy();
+    if (quickPollTimer) clearInterval(quickPollTimer);
     quickPollTimer = setInterval(pollNtfy, 1700);
 
     // Relay C: EMQX Public MQTT-over-WSS (independent backup relay!)
@@ -38243,7 +37902,11 @@ const CoopP2P = (() => {
           try { obj = JSON.parse(str); } catch (_) { continue; }
           if (!obj || obj._s === relayClientId) continue;
           if (obj.type === 'ke_chunk') {
-            const b = relayChunkBuf[obj.cid] || (relayChunkBuf[obj.cid] = { t: obj.t, parts: new Array(obj.t), got: 0, ts: performance.now() });
+            const _nowCk = performance.now();
+            for (const _ck in relayChunkBuf) {
+              if (_nowCk - relayChunkBuf[_ck].ts > 12000) delete relayChunkBuf[_ck];
+            }
+            const b = relayChunkBuf[obj.cid] || (relayChunkBuf[obj.cid] = { t: obj.t, parts: new Array(obj.t), got: 0, ts: _nowCk });
             if (b.parts[obj.i] === undefined) {
               b.parts[obj.i] = obj.d;
               b.got++;
@@ -38327,6 +37990,7 @@ const CoopP2P = (() => {
     const pubNow = () => { if (quickActive && !isConnected()) publishQuickPacket(topic, offerPkt); };
     openQuickRelays(topic, pubNow);
     pubNow();
+    if (quickRepubTimer) clearInterval(quickRepubTimer);
     quickRepubTimer = setInterval(pubNow, 3800);
   }
 
@@ -38827,6 +38491,7 @@ const CoopP2P = (() => {
     const pubNow = () => { if (quickActive && !isConnected()) publishQuickPacket(topic, offerPkt); };
     openQuickRelays(topic, pubNow);
     pubNow();
+    if (quickRepubTimer) clearInterval(quickRepubTimer);
     quickRepubTimer = setInterval(pubNow, 3800);
   }
 
@@ -38836,6 +38501,10 @@ const CoopP2P = (() => {
     closeLiveRelaySocket();
     stopQrScanner(true);
     stopHeartbeatLoop();
+    clearPendingBattleEnd();
+    lastEndedBattleInfo = null;
+    guestHostOutCount = 0;
+    pendingGuestBattleOnEnd = null;
     releaseWakeLock();
     relayPartnerPresent = false;
     relayReconnectStartedAt = 0;
@@ -39295,6 +38964,31 @@ const CoopP2P = (() => {
       const prevB = !!partner.inBattle;
       partner.inBattle = !!msg.inBattle;
       partner.battleLabel = msg.battleLabel || '';
+      if (role === 'guest' && window.BattleEngine && BattleEngine.isCoopMirror && BattleEngine.isCoopMirror()) {
+        const myBId = BattleEngine.getCoopBattleId ? BattleEngine.getCoopBattleId() : 0;
+        const leb = msg.lastEndedBattle;
+        if (leb && leb.battleId && myBId && leb.battleId === myBId) {
+          guestHostOutCount = 0;
+          sendMsg({ type: 'battle_end_ack', battleId: leb.battleId });
+          if (BattleEngine.exitCoopMirror(!!leb.won, !!leb.fled, null, leb.goldEarned || 0, leb.battleId)) {
+            if (pendingGuestBattleOnEnd) { const _cb = pendingGuestBattleOnEnd; pendingGuestBattleOnEnd = null; try { _cb(!!leb.won, !!leb.fled); } catch (_) {} }
+            Game.toast(leb.won ? '🏆 Ortak Savaş Kazanıldı! (Otomatik Senkron)' : (leb.fled ? '💨 Savaştan kaçıldı.' : '💫 Parti toparlandı!'));
+          }
+        } else if (!msg.inBattle && !msg.inJointBattle) {
+          guestHostOutCount++;
+          if (guestHostOutCount >= 2) {
+            guestHostOutCount = 0;
+            if (BattleEngine.exitCoopMirror(false, true, null, 0, 0)) {
+              if (pendingGuestBattleOnEnd) { const _cb = pendingGuestBattleOnEnd; pendingGuestBattleOnEnd = null; try { _cb(false, true); } catch (_) {} }
+              Game.toast('🔄 Kurucu savaştan çıktı — savaş ekranın otomatik senkronize edildi!');
+            }
+          }
+        } else {
+          guestHostOutCount = 0;
+        }
+      } else {
+        guestHostOutCount = 0;
+      }
       if (prevB !== partner.inBattle || changedMap) updateHudIndicators();
       return;
     }
@@ -39378,7 +39072,7 @@ const CoopP2P = (() => {
 
     if (msg.type === 'guest_battle_req' && role === 'host') {
       if (window.BattleEngine && BattleEngine.isActive()) {
-        sendMsg({ type: 'guest_battle_busy', reqId: msg.reqId, enemyIds: msg.enemyIds, bossNpcId: msg.bossNpcId || null, roomRule: msg.roomRule || null, bType: msg.bType || 'normal' });
+        sendMsg({ type: 'guest_battle_busy', reqId: msg.reqId, mapId: msg.mapId || null, enemyIds: msg.enemyIds, bossNpcId: msg.bossNpcId || null, roomRule: msg.roomRule || null, bType: msg.bType || 'normal' });
         return;
       }
       if (Game.handleGuestBattleRequest) Game.handleGuestBattleRequest(msg);
@@ -39423,13 +39117,26 @@ const CoopP2P = (() => {
       return;
     }
     if (msg.type === 'battle_end' && role === 'guest') {
-      if (window.BattleEngine && BattleEngine.exitCoopMirror) {
-        BattleEngine.exitCoopMirror(msg.won, msg.fled, msg.guestHero || null, msg.goldEarned || 0);
-      }
+      sendMsg({ type: 'battle_end_ack', battleId: msg.battleId || 0 });
+      guestHostOutCount = 0;
+      const didExit = !!(window.BattleEngine && BattleEngine.exitCoopMirror && BattleEngine.exitCoopMirror(msg.won, msg.fled, msg.guestHero || null, msg.goldEarned || 0, msg.battleId || 0));
       if (msg.patch && Game.applyRemoteWorldPatch) Game.applyRemoteWorldPatch(msg.patch);
-      if (pendingGuestBattleOnEnd) { const _cb = pendingGuestBattleOnEnd; pendingGuestBattleOnEnd = null; try { _cb(!!msg.won, !!msg.fled); } catch (_) {} }
-      Game.toast(msg.won ? '🏆 Ortak Savaş Kazanıldı!' : (msg.fled ? '💨 Savaştan kaçıldı.' : '💫 Parti toparlandı!'));
+      if (didExit) {
+        if (pendingGuestBattleOnEnd) { const _cb = pendingGuestBattleOnEnd; pendingGuestBattleOnEnd = null; try { _cb(!!msg.won, !!msg.fled); } catch (_) {} }
+        Game.toast(msg.won ? '🏆 Ortak Savaş Kazanıldı!' : (msg.fled ? '💨 Savaştan kaçıldı.' : '💫 Parti toparlandı!'));
+      }
       updateHudIndicators();
+      return;
+    }
+    if (msg.type === 'battle_end_ack' && role === 'host') {
+      clearPendingBattleEnd();
+      return;
+    }
+    if (msg.type === 'guest_item_consume' && role === 'guest') {
+      if (msg.itemId && Game.state && Game.state.inventory && (Game.state.inventory[msg.itemId] || 0) > 0) {
+        Game.state.inventory[msg.itemId]--;
+        if (Game.state.inventory[msg.itemId] <= 0) delete Game.state.inventory[msg.itemId];
+      }
       return;
     }
     if (msg.type === 'battle_cmd' && role === 'host') {
@@ -39478,6 +39185,10 @@ const CoopP2P = (() => {
       if (sig !== lastPosSig || (nowMs - lastPosSentAt) > 2200) {
         lastPosSig = sig;
         lastPosSentAt = nowMs;
+        const inJointBattle = !!(inBattle && window.BattleEngine && BattleEngine.isJointCoop && BattleEngine.isJointCoop());
+        const recentEnd = (role === 'host' && lastEndedBattleInfo && (nowMs - lastEndedBattleInfo.at) < 15000)
+          ? { battleId: lastEndedBattleInfo.battleId, won: lastEndedBattleInfo.won, fled: lastEndedBattleInfo.fled, goldEarned: lastEndedBattleInfo.goldEarned }
+          : null;
         sendMsg({
           type: 'pos',
           mapId: s.mapId,
@@ -39488,6 +39199,8 @@ const CoopP2P = (() => {
           flying: !!s.flying,
           sailing: !!s.sailing,
           inBattle,
+          inJointBattle,
+          lastEndedBattle: recentEnd,
           battleLabel: inBattle ? (Game.maps?.[s.mapId]?.name || '') : '',
           heroId: getMyHeroId(),
           jobTier: lead?.jobTier || 0,
@@ -39559,6 +39272,7 @@ const CoopP2P = (() => {
     sendMsg({
       type: 'guest_battle_req',
       reqId: Date.now(),
+      mapId: Game.state?.mapId || null,
       enemyIds,
       bType: opts.type || 'normal',
       roomRule: opts.roomRule || null,
@@ -39663,9 +39377,26 @@ const CoopP2P = (() => {
     sendMsg({ type: 'battle_sync', snap });
   }
 
-  function broadcastBattleEnd(won, fled, guestHero = null, goldEarned = 0) {
+  function sendGuestItemConsume(itemId) {
+    if (!isHostConnected() || !itemId) return;
+    sendMsg({ type: 'guest_item_consume', itemId });
+  }
+
+  function broadcastBattleEnd(won, fled, guestHero = null, goldEarned = 0, battleId = 0) {
     if (!isHostConnected()) return;
-    sendMsg({ type: 'battle_end', won, fled, guestHero, goldEarned, patch: buildWorldSyncState() });
+    clearPendingBattleEnd();
+    const pkt = { type: 'battle_end', battleId: battleId || 0, won: !!won, fled: !!fled, guestHero: guestHero || null, goldEarned: goldEarned || 0 };
+    lastEndedBattleInfo = { battleId: pkt.battleId, won: pkt.won, fled: pkt.fled, goldEarned: pkt.goldEarned, at: performance.now() };
+    sendMsg(pkt);
+    lastPosSig = '';
+    [900, 2100, 3800].forEach(ms => {
+      battleEndRetryTimers.push(setTimeout(() => {
+        if (!isHostConnected()) return;
+        if (window.BattleEngine && BattleEngine.isActive && BattleEngine.isActive()) return;
+        sendMsg(pkt);
+      }, ms));
+    });
+    broadcastWorldSync(true);
   }
 
   function sendChat(text) {
@@ -40153,6 +39884,8 @@ const CoopP2P = (() => {
     broadcastBattleStart,
     broadcastBattleSync,
     broadcastBattleEnd,
+    clearPendingBattleEnd,
+    sendGuestItemConsume,
     broadcastWorldSync,
     sendChat,
     promptChat,
@@ -41688,16 +41421,21 @@ const CoopActivities = (() => {
       if (myOff.petUid && Array.isArray(s.pets)) {
         const idx = s.pets.findIndex(p => p.uid === myOff.petUid);
         if (idx !== -1) s.pets.splice(idx, 1);
+        if (s.activePetUid === myOff.petUid) s.activePetUid = s.pets[0]?.uid || null;
       }
       if (oppOff.petData && Array.isArray(s.pets)) {
-        s.pets.push({ ...oppOff.petData, uid: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5) });
+        const newPet = { ...oppOff.petData, uid: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5) };
+        s.pets.push(newPet);
+        if (!s.activePetUid) s.activePetUid = newPet.uid;
       }
     }
     if (myRole() === 'guest' && s) {
       try {
         const saved = JSON.parse(SafeStorage.get('ke_mod_autosave') || 'null');
         if (saved && typeof saved === 'object') {
-          saved.pets = s.pets; saved.cards = s.cards; saved.runeBag = s.runeBag;
+          saved.gold = s.gold; saved.inventory = s.inventory;
+          saved.pets = s.pets; saved.activePetUid = s.activePetUid;
+          saved.cards = s.cards; saved.runeBag = s.runeBag;
           SafeStorage.set('ke_mod_autosave', JSON.stringify(saved));
         }
       } catch (_) {}
@@ -42047,7 +41785,12 @@ const CoopActivities = (() => {
           profile.cardWins = (profile.cardWins || 0) + 1;
           if (Game.state) Game.state.gold += Math.max(60, cardPvp.wager || 0);
           addCoopXp(30, '1v1 Kristal Kartlar Zaferi');
-        } else addCoopXp(15, '1v1 Kristal Kartlar');
+        } else if (cardPvp.winner === 'draw') {
+          addCoopXp(15, '1v1 Kristal Kartlar Beraberlik');
+        } else {
+          if (Game.state && (cardPvp.wager || 0) > 0) Game.state.gold = Math.max(0, Game.state.gold - cardPvp.wager);
+          addCoopXp(15, '1v1 Kristal Kartlar');
+        }
         Game.updateTopHud();
       }
       AudioEngine.sfx(cardPvp.lastFlipped?.length ? 'break' : 'confirm');
@@ -43293,7 +43036,7 @@ const LifeskillsV26 = (() => {
       craft_silk_cloak:   { id: 'craft_silk_cloak',   name: 'Kraliyet İpek Pelerini',   icon: '🧥', type: 'craft_goods', craftCat: 'textile', price: 260, desc: 'Terzilik başyapıtı (3x İpek Kozası). Zanaat Pazarında satılır.' },
       tail_carpet:        { id: 'tail_carpet',        name: 'Güneş Desenli Halı',       icon: '🧶', type: 'craft_goods', craftCat: 'textile', price: 390, desc: 'El dokuması halı (2x İpek Kozası + 2x Pamuk + 1x Güneş Otu).' },
       tail_royal_gown:    { id: 'tail_royal_gown',    name: 'Ay Işığı Kraliyet Kaftanı',icon: '👗', type: 'craft_goods', craftCat: 'textile', price: 640, desc: 'Başyapıt kaftan (3x İpek Kozası + 2x Ay Çiçeği + 1x Altın Cevheri)!' },
-      // 📜 7. Büyü Yazıcılığı (4 kitap + scroll_meteor)
+      // 📜 7. Büyü Yazıcılığı (4 kitap + scroll_meteor + scroll_revive)
       scr_poem_book:      { id: 'scr_poem_book',      name: 'El Yazması Şiir Kitabı',   icon: '📖', type: 'craft_goods', craftCat: 'textile', price: 115, desc: 'Yazıcılık eseri (2x Papirüs). Zanaat Pazarında satılır.' },
       scr_trade_atlas:    { id: 'scr_trade_atlas',    name: 'Ciltli Kervan Atlası',     icon: '🗺️', type: 'craft_goods', craftCat: 'textile', price: 210, desc: 'Yazıcılık eseri (2x Bölge Taslağı + 1x Papirüs). Zanaat Pazarında satılır.' },
       scr_star_tome:      { id: 'scr_star_tome',      name: 'Yıldız Mürekkepli Cilt',   icon: '📘', type: 'craft_goods', craftCat: 'textile', price: 340, desc: 'Nadir cilt (2x Yıldız Mürekkebi + 2x Papirüs). Zanaat Pazarında satılır.' },
@@ -43407,14 +43150,15 @@ const LifeskillsV26 = (() => {
     scribing: {
       title: '📜 Büyü Yazıcılığı & Kitap Atölyesi',
       subtitle: 'Arkeoloji ve Haritacılıktan topladığın Papirüs, Bölge Taslağı, Yıldız Mürekkebi ve Yıldız Atlasıyla değerli ciltler yaz!',
-      rawIds: ['anc_papyrus', 'map_sketch', 'anc_ink', 'map_star_chart', 'golden_resin'],
-      gatherHint: '🏺 Arkeoloji & 🔭 Haritacılık',
+      rawIds: ['anc_papyrus', 'map_sketch', 'anc_ink', 'map_star_chart', 'golden_resin', 'herb_moon'],
+      gatherHint: '🏺 Arkeoloji, 🔭 Haritacılık & 🦋 Doğacılık',
       btnLabel: '📜 Rün & Kalemle Yaz!',
       recipes: [
         { id: 'scr_poem_book',      reqLv: 1,  req: { anc_papyrus: 2 } },
         { id: 'scr_trade_atlas',    reqLv: 3,  req: { map_sketch: 2, anc_papyrus: 1 } },
         { id: 'scroll_meteor',      reqLv: 4,  req: { anc_papyrus: 2, anc_ink: 1, golden_resin: 1 } },
         { id: 'scr_star_tome',      reqLv: 5,  req: { anc_ink: 2, anc_papyrus: 2 } },
+        { id: 'scroll_revive',      reqLv: 6,  req: { anc_papyrus: 2, herb_moon: 1, golden_resin: 1 } },
         { id: 'scr_royal_grimoire', reqLv: 8,  req: { map_star_chart: 2, anc_ink: 2 } }
       ]
     },
@@ -43528,7 +43272,7 @@ const LifeskillsV26 = (() => {
       desc: '5 Tekstil Ürünü (Pamuk Atkı → İpek Pelerin → Kraliyet Kaftanı). Doku ve Pazarda sat!',
       perks: ['Sv.5: +%15 Tekstil Değeri', 'Sv.10: +1 Bonus Kervan İpeği', 'Sv.15: %25 Çift Dokuma'] },
     { id: 'scribing',    cat: 'craft', name: 'Büyü Yazıcılığı',      icon: '📜', game: 'Atölye + Rün Mührü',
-      desc: '5 Kitap & Parşömen (Şiir Kitabı → Kervan Atlası → Yaldızlı Kitap & Meteor Parşömeni)!',
+      desc: '6 Kitap & Parşömen (Şiir Kitabı → Meteor & Yenilenme Parşömeni → Yaldızlı Kitap)!',
       perks: ['Sv.5: +%15 Kitap/Parşömen Değeri', 'Sv.10: %25 Çift Yazım', 'Sv.15: +%20 Koleksiyon Kârı'] },
     { id: 'petcare',     cat: 'craft', name: 'Pet Bakımı & Mamacılık',icon:'🐾', game: 'Atölye + Fırça & Bisküvi',
       desc: '4 KP Ürünü (Bisküvi Kutusu → Gurme Mama → Kraliyet Şölen Kutusu). Üret, sat ve KP Dostluğu kas!',
@@ -43546,8 +43290,11 @@ const LifeskillsV26 = (() => {
 
   let pendingCraftSkill = null;
   let pendingRecipeId = null;
+  let lastWorkshopSkill = null;
+  let lastWorkshopRecipeId = null;
   let marketFilter = 'all';
-  let marketPage = 0;
+  let marketCraftPage = 0;
+  let marketRawPage = 0;
   let hubCat = 'gather';
   let activeRaf = null;
   let activeGame = null;
@@ -43555,11 +43302,10 @@ const LifeskillsV26 = (() => {
   function ensureState() {
     if (!Game.state) return null;
     if (!Game.state.lifeskills || typeof Game.state.lifeskills !== 'object') {
-      Game.state.lifeskills = { skills: {}, furniture: {}, artifacts: {}, haggleDeals: 0, bardBuff: null, forgeQuality: 0 };
+      Game.state.lifeskills = { skills: {}, artifacts: {}, haggleDeals: 0 };
     }
     const ls = Game.state.lifeskills;
     if (!ls.skills || typeof ls.skills !== 'object') ls.skills = {};
-    if (!ls.furniture || typeof ls.furniture !== 'object') ls.furniture = {};
     if (!ls.artifacts || typeof ls.artifacts !== 'object') ls.artifacts = {};
     SKILL_DEFS.forEach(d => {
       if (!ls.skills[d.id]) ls.skills[d.id] = { lv: 1, xp: 0, count: 0 };
@@ -43642,10 +43388,21 @@ const LifeskillsV26 = (() => {
     let mult = 1.0;
     if (!ls) return mult;
     const ownerSk = getItemOwnerSkill(itemId);
-    if (ownerSk) mult *= getSkillValueMult(ownerSk);
+    const isCrafted = CRAFTED_GOOD_IDS.includes(itemId);
+    if (ownerSk) {
+      mult *= getSkillValueMult(ownerSk);
+      if (isCrafted) {
+        const oLv = ls.skills[ownerSk]?.lv || 1;
+        if (ownerSk === 'carpentry' && oLv >= 10) mult += 0.15;
+        if (['smithing', 'cooking', 'alchemy', 'jewelcraft', 'tailoring', 'scribing', 'petcare'].includes(ownerSk) && oLv >= 5) mult += 0.15;
+        if (ownerSk === 'smithing' && oLv >= 15) mult += 0.25;
+        if (ownerSk === 'scribing' && oLv >= 15) mult += 0.20;
+      }
+    }
     const hLv = ls.skills.haggling?.lv || 1;
-    // Pazarlık seviyesi her seviyede +%1 genel satış kârı ekler (Sv.20: +%20)
+    // Pazarlık seviyesi her seviyede +%1 genel satış kârı ekler (Sv.20: +%20) + Sv.10 tüm zanaat satışında +%10!
     mult += (hLv >= 20 ? 0.20 : (hLv - 1) * 0.01);
+    if (isCrafted && hLv >= 10) mult += 0.10;
     if ((ls.haggleDeals || 0) > 0) mult += 0.15;
     return mult;
   }
@@ -43656,9 +43413,15 @@ const LifeskillsV26 = (() => {
     return Math.max(5, Math.round((it.price || 20) * getCraftSellMult(itemId)));
   }
 
-  function setMarketPage(d) { marketPage = Math.max(0, marketPage + (d || 0)); AudioEngine.sfx('menu'); openHub('market'); }
+  function setMarketPage(whichOrDelta, maybeDelta) {
+    if (whichOrDelta === 'raw') marketRawPage = Math.max(0, marketRawPage + (maybeDelta || 0));
+    else if (whichOrDelta === 'craft') marketCraftPage = Math.max(0, marketCraftPage + (maybeDelta || 0));
+    else marketCraftPage = Math.max(0, marketCraftPage + (Number(whichOrDelta) || 0));
+    AudioEngine.sfx('menu');
+    openHub('market');
+  }
   function setMarketFilter(f) {
-    marketFilter = f || 'all'; marketPage = 0;
+    marketFilter = f || 'all'; marketCraftPage = 0;
     AudioEngine.sfx('menu');
     openHub('market');
   }
@@ -43775,7 +43538,29 @@ const LifeskillsV26 = (() => {
     if (!Object.entries(rec.req || {}).every(([k, v]) => (inv[k] || 0) >= v)) { Game.toast('📦 Gerekli hammaddeler eksik!'); return; }
     pendingCraftSkill = skillId;
     pendingRecipeId = recipeId;
+    lastWorkshopSkill = skillId;
+    lastWorkshopRecipeId = recipeId;
     launchCanvasGame(skillId);
+  }
+
+  function replayCurrent() {
+    const curId = activeGame?.skillId || lastWorkshopSkill;
+    if (!curId) return;
+    if (WORKSHOPS[curId]) {
+      const ws = WORKSHOPS[curId];
+      const recId = (lastWorkshopSkill === curId && lastWorkshopRecipeId) ? lastWorkshopRecipeId : ws.recipes[0]?.id;
+      const rec = ws.recipes.find(r => r.id === recId);
+      const inv = Game.state?.inventory || {};
+      const matsOk = rec && getLevel(curId) >= rec.reqLv && Object.entries(rec.req || {}).every(([k, v]) => (inv[k] || 0) >= v);
+      if (matsOk) {
+        startWorkshopCraft(curId, rec.id);
+      } else {
+        Game.toast('📦 Bu tarif için hammadde bitti — Atölye açılıyor!');
+        openWorkshop(curId);
+      }
+      return;
+    }
+    launch(curId);
   }
 
   function openCarpentryWorkshop() { openWorkshop('carpentry'); }
@@ -43830,10 +43615,12 @@ const LifeskillsV26 = (() => {
         .reduce((a, id) => a + getCraftSellPrice(id) * (inv[id] || 0), 0);
 
       const PER = 5;
-      const pages = Math.max(1, Math.ceil(Math.max(filteredCraft.length, rawOwned.length) / PER));
-      marketPage = Math.max(0, Math.min(marketPage, pages - 1));
-      const pCraft = filteredCraft.slice(marketPage * PER, (marketPage + 1) * PER);
-      const pRaw = rawOwned.slice(marketPage * PER, (marketPage + 1) * PER);
+      const craftPages = Math.max(1, Math.ceil(filteredCraft.length / PER));
+      const rawPages = Math.max(1, Math.ceil(rawOwned.length / PER));
+      marketCraftPage = Math.max(0, Math.min(marketCraftPage, craftPages - 1));
+      marketRawPage = Math.max(0, Math.min(marketRawPage, rawPages - 1));
+      const pCraft = filteredCraft.slice(marketCraftPage * PER, (marketCraftPage + 1) * PER);
+      const pRaw = rawOwned.slice(marketRawPage * PER, (marketRawPage + 1) * PER);
 
       const fBtns = [
         ['all', 'Tümü'], ['furn', '🪑 Mobilya'], ['metal', '🔨 Demir/Takı'], ['food', '🍳 Yemek/Simya'], ['textile', '🧵 Tekstil/Eser']
@@ -43845,12 +43632,11 @@ const LifeskillsV26 = (() => {
             <span>💰 Altın: <strong style="color:#fde047">${Game.state.gold}G</strong> • 🏷️ Satılabilir: <strong>${totalCraftVal}G</strong> ${ls.haggleDeals>0 ? `• <b style="color:#4ade80">⚖️ +%15 (${ls.haggleDeals})</b>` : ''}</span>
             <div style="display:flex;gap:4px;align-items:center">
               <button class="jrpg-btn success v4-btn-xs" ${totalCraftVal>0?'':'disabled'} onclick="LifeskillsV26.sellAllCrafts(false)">💰 Tüm Ürünleri Sat (+${totalCraftVal}G)</button>
-              <span class="v4-pager"><button class="v4-pg-btn" ${marketPage<=0?'disabled':''} onclick="LifeskillsV26.setMarketPage(-1)">◀</button>${marketPage+1}/${pages}<button class="v4-pg-btn" ${marketPage>=pages-1?'disabled':''} onclick="LifeskillsV26.setMarketPage(1)">▶</button></span>
             </div>
           </div>
           <div class="zs-grid-2">
             <div class="zs-col">
-              <div class="v4-hd"><span>✨ İşlenmiş Zanaat (${filteredCraft.length})</span><div style="display:flex;gap:2px">${fBtns}</div></div>
+              <div class="v4-hd"><span>✨ İşlenmiş (${filteredCraft.length})</span><div style="display:flex;gap:2px;align-items:center">${fBtns}<span class="v4-pager" style="margin-left:3px"><button class="v4-pg-btn" ${marketCraftPage<=0?'disabled':''} onclick="LifeskillsV26.setMarketPage('craft',-1)">◀</button>${marketCraftPage+1}/${craftPages}<button class="v4-pg-btn" ${marketCraftPage>=craftPages-1?'disabled':''} onclick="LifeskillsV26.setMarketPage('craft',1)">▶</button></span></div></div>
               <div class="zs-list">
                 ${pCraft.length ? pCraft.map(id => {
                   const it = ITEMS[id], cnt = inv[id] || 0, p = getCraftSellPrice(id);
@@ -43865,7 +43651,7 @@ const LifeskillsV26 = (() => {
               </div>
             </div>
             <div class="zs-col">
-              <div class="v4-hd"><span>🌿 Ham Malzemeler (${rawOwned.length})</span><span style="font-size:9.5px;color:var(--muted)">Atölyede ~2x kâr!</span></div>
+              <div class="v4-hd"><span>🌿 Ham Malzemeler (${rawOwned.length})</span><div style="display:flex;gap:5px;align-items:center"><span style="font-size:9.5px;color:var(--muted)">Atölyede ~2x kâr!</span><span class="v4-pager"><button class="v4-pg-btn" ${marketRawPage<=0?'disabled':''} onclick="LifeskillsV26.setMarketPage('raw',-1)">◀</button>${marketRawPage+1}/${rawPages}<button class="v4-pg-btn" ${marketRawPage>=rawPages-1?'disabled':''} onclick="LifeskillsV26.setMarketPage('raw',1)">▶</button></span></div></div>
               <div class="zs-list">
                 ${pRaw.length ? pRaw.map(id => {
                   const it = ITEMS[id], cnt = inv[id] || 0, p = getCraftSellPrice(id);
@@ -44088,12 +43874,11 @@ const LifeskillsV26 = (() => {
       phase: 0, heat: 30,
       targets: [],
       lanes: [],
-      hookY: 32, hookDir: 0, hookX: 260, carried: null,
+      hookY: 32, hookDir: 0, hookX: 260, carried: null, eelInvuln: 0,
       panY: 0, panVy: 0, spiceReady: false,
       nextNode: 1, timer: 11, maxTimer: 11,
       sawProg: 0,
-      bowlX: 260,
-      selectedSong: 'morale'
+      bowlX: 260
     };
 
     initSpecificGame(st);
@@ -44163,12 +43948,7 @@ const LifeskillsV26 = (() => {
         { x: 210, y: 112, hit: false }, { x: 310, y: 112, hit: false }
       ];
       st.status = '🐾 Önce petinin etrafındaki 4 parlayan kalbi okşa, sonra ödül bisküvisini yakalat!';
-    } else if (id === 'bard') {
-      st.targetScore = 6; st.lanes = [];
-      for (let i = 0; i < 8; i++) {
-        st.lanes.push({ lane: Math.floor(Math.random() * 3), y: -30 - i * 56, hit: false, miss: false });
-      }
-      st.status = '🎶 Notalar altın çizgiye gelince 1 / 2 / 3 şeridine dokun (veya klavyeden 1-2-3)!';
+
     } else if (id === 'haggling') {
       st.targetScore = 3; st.cursor = 12; st.zoneS = 38; st.zoneW = 22;
       st.status = '⚖️ Altın terazi ibresi yeşil kâr bölgesine gelince ⚖️ Mühürle! (3 isabet)';
@@ -44218,24 +43998,14 @@ const LifeskillsV26 = (() => {
       controlsHtml = `<button class="jrpg-btn primary" onclick="LifeskillsV26.action('stitch')">🧵 Dikiş At!</button>`;
     } else if (id === 'petcare') {
       controlsHtml = `<button class="jrpg-btn success" onclick="LifeskillsV26.action('treat')">🍪 Bisküvi At / Yakalat!</button>`;
-    } else if (id === 'bard') {
-      controlsHtml = `
-        <button class="jrpg-btn cyan" onclick="LifeskillsV26.action('lane0')">🎵 Şerit 1</button>
-        <button class="jrpg-btn primary" onclick="LifeskillsV26.action('lane1')">🎶 Şerit 2</button>
-        <button class="jrpg-btn success" onclick="LifeskillsV26.action('lane2')">✨ Şerit 3</button>`;
+
     } else if (id === 'haggling') {
       controlsHtml = `<button class="jrpg-btn primary" onclick="LifeskillsV26.action('seal')">⚖️ Teraziyi Mühürle!</button>`;
     } else {
       controlsHtml = `<span style="font-size:11.5px;color:#bae6fd">👆 Doğrudan yukarıdaki sahneye dokun / tıkla!</span>`;
     }
 
-    const songPicker = id === 'bard' ? `
-      <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap">
-        <button class="jrpg-btn ${st.selectedSong==='morale'?'primary':''}" style="padding:3px 8px;font-size:11px" onclick="LifeskillsV26.setSong('morale')">⚔️ Moral Ezgisi</button>
-        <button class="jrpg-btn ${st.selectedSong==='tips'?'primary':''}" style="padding:3px 8px;font-size:11px" onclick="LifeskillsV26.setSong('tips')">💰 Bahşiş Ezgisi</button>
-        <button class="jrpg-btn ${st.selectedSong==='shiny'?'primary':''}" style="padding:3px 8px;font-size:11px" onclick="LifeskillsV26.setSong('shiny')">✨ Pet Şans Ezgisi</button>
-      </div>` : '';
-
+    const isWs = !!WORKSHOPS[st.skillId];
     const html = `
       <div class="card-box ls-stage-card">
         <div class="fish-meta-row">
@@ -44243,7 +44013,6 @@ const LifeskillsV26 = (() => {
           <span id="ls-score-badge" class="badge done">⭐ İlerleme: ${st.score}/${st.targetScore}</span>
           <span class="badge">💰 ${Game.state.gold} G</span>
         </div>
-        ${songPicker}
         <div class="fish-scene-wrap" style="border-color:rgba(244,200,91,0.75)">
           <canvas id="ls-game-canvas" width="520" height="176" onpointerdown="LifeskillsV26.onCanvasTap(event)"></canvas>
         </div>
@@ -44252,19 +44021,13 @@ const LifeskillsV26 = (() => {
           ${controlsHtml}
         </div>
         <div style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:2px">
-          <button class="jrpg-btn" style="padding:5px 11px;font-size:11.5px" onclick="LifeskillsV26.launch('${st.skillId}')">🔄 Tekrar Oyna</button>
+          <button class="jrpg-btn primary" style="padding:5px 11px;font-size:11.5px" onclick="LifeskillsV26.replayCurrent()">🔄 Tekrar Oyna</button>
+          ${isWs ? `<button class="jrpg-btn" style="padding:5px 11px;font-size:11.5px" onclick="LifeskillsV26.openWorkshop('${st.skillId}')">⚒️ Atölyeye Dön</button>` : ''}
           <button class="jrpg-btn cyan" style="padding:5px 11px;font-size:11.5px" onclick="LifeskillsV26.openHub('${st.def.cat}')">⬅ Yaşam Becerileri</button>
         </div>
       </div>
     `;
     Game.openModal(`${st.def.icon} ${st.def.name} — ${st.def.game}`, html, '', { navKey: 'v26_ls_game' });
-  }
-
-  function setSong(s) {
-    if (activeGame && activeGame.skillId === 'bard') {
-      activeGame.selectedSong = s;
-      renderCanvasModal(activeGame);
-    }
   }
 
   function updateDomStatus(st) {
@@ -44287,6 +44050,8 @@ const LifeskillsV26 = (() => {
     const s = Game.state;
 
     if (!won) {
+      pendingCraftSkill = null;
+      pendingRecipeId = null;
       AudioEngine.sfx('cancel');
       grantXp(id, 10);
       st.status = '💨 Bu sefer tam oturmadı (+10 XP teselli) — Tekrar Oyna\'ya bas!';
@@ -44391,7 +44156,6 @@ const LifeskillsV26 = (() => {
               ? 0.25 : 0;
           const craftedQty = (dblChance > 0 && Math.random() < dblChance) ? 2 : 1;
           inv[rec.id] = (inv[rec.id] || 0) + craftedQty;
-          if (id === 'carpentry') ls.furniture[rec.id] = (ls.furniture[rec.id] || 0) + craftedQty;
 
           let bonusNote = '';
           if (id === 'cooking' && rec.bonusFeast) {
@@ -44425,10 +44189,6 @@ const LifeskillsV26 = (() => {
       }
       pendingCraftSkill = null;
       pendingRecipeId = null;
-    } else if (id === 'bard') {
-      const gAmt = 75 + lv * 10;
-      s.gold += gAmt;
-      msg = `🎶 HARİKA KONSER! Kasabalılar +${gAmt}G bahşiş yağdırdı!`;
     }
 
     st.status = msg;
@@ -44482,7 +44242,9 @@ const LifeskillsV26 = (() => {
     } else if (id === 'smithing') {
       action(st.phase === 0 ? 'bellows' : 'hammer');
     } else if (id === 'cooking') {
-      action(st.panY > 18 ? 'spice' : 'toss');
+      if (st.panY <= 4) action('toss');
+      else if (st.spiceReady && st.panY >= 20) action('spice');
+      else addFx(st, 260, 82, '⏱️ Zirveyi Bekle!', '#fde047');
     } else if (id === 'alchemy') {
       st.bowlX = Math.max(45, Math.min(475, x));
     } else if (id === 'jewelcraft' || id === 'scribing') {
@@ -44517,9 +44279,7 @@ const LifeskillsV26 = (() => {
       } else {
         action('treat');
       }
-    } else if (id === 'bard') {
-      const lane = x < 173 ? 0 : (x < 346 ? 1 : 2);
-      action('lane' + lane);
+
     } else if (id === 'haggling') {
       action('seal');
     } else if (id === 'cartography') {
@@ -44573,10 +44333,15 @@ const LifeskillsV26 = (() => {
         st.heat = Math.min(100, st.heat + 18);
         AudioEngine.sfx('menu');
         addFx(st, 120, 110, '🔥 +Isı!', '#fb923c');
-        if (st.phase === 0 && st.heat >= 60 && st.heat <= 88) {
-          st.phase = 1; st.ringR = 46;
-          st.status = '🔨 Aşama 2: Altın halka daralınca 🔨 Çekiç İndir! (3 vuruş)';
-          updateDomStatus(st);
+        if (st.phase === 0) {
+          if (st.heat >= 60 && st.heat <= 88) {
+            st.phase = 1; st.ringR = 46;
+            st.status = '🔨 Aşama 2: Altın halka daralınca 🔨 Çekiç İndir! (3 vuruş)';
+            updateDomStatus(st);
+          } else if (st.heat > 88) {
+            st.status = '🔥 Ocak çok kızdı! 60-88° aralığına inmesini bekle, örs otomatik açılacak!';
+            updateDomStatus(st);
+          }
         }
       } else if (cmd === 'hammer') {
         if (st.phase === 0) { st.status = '🔥 Önce 💨 Körük Pompala ile ateşi 60-88° aralığına çıkar!'; updateDomStatus(st); return; }
@@ -44598,7 +44363,7 @@ const LifeskillsV26 = (() => {
         AudioEngine.sfx('menu');
         addFx(st, 260, 105, '🍳 HOPLATTI!', '#fb923c');
       } else if (cmd === 'spice') {
-        if (st.spiceReady && st.panY >= 24) {
+        if (st.spiceReady && st.panY >= 20) {
           st.score++; st.spiceReady = false;
           AudioEngine.sfx('confirm');
           addFx(st, 260, 56, '🌶️ ⭐⭐⭐ TAM ANINDA!', '#4ade80');
@@ -44656,20 +44421,6 @@ const LifeskillsV26 = (() => {
       } else if (st.panY >= 24) {
         st.score++; finishGame(st, true);
       }
-    } else if (id === 'bard') {
-      const laneIdx = parseInt(cmd.replace('lane', ''), 10);
-      const hitNote = st.lanes.find(n => !n.hit && !n.miss && n.lane === laneIdx && Math.abs(n.y - 134) <= 28);
-      if (hitNote) {
-        hitNote.hit = true; st.score++;
-        AudioEngine.sfx('coin');
-        addFx(st, 95 + laneIdx * 165, 122, '🎵 MÜKEMMEL!', '#fde047');
-        if (st.score >= st.targetScore) finishGame(st, true);
-      } else {
-        st.misses++; AudioEngine.sfx('cancel');
-        addFx(st, 95 + laneIdx * 165, 122, '💨', '#f87171');
-        if (st.misses >= 4) finishGame(st, false);
-      }
-      updateDomStatus(st);
     }
   }
 
@@ -44702,6 +44453,7 @@ const LifeskillsV26 = (() => {
           }
           if (st.timer <= 0) finishGame(st, st.score >= Math.ceil(st.targetScore * 0.75));
         } else if (id === 'diving') {
+          if (st.eelInvuln > 0) st.eelInvuln = Math.max(0, st.eelInvuln - dt);
           st.targets.filter(o => o.kind === 'eel').forEach(e => {
             e.x += e.vx * dt;
             if (e.x < 35 || e.x > W - 35) e.vx *= -1;
@@ -44717,12 +44469,15 @@ const LifeskillsV26 = (() => {
                 }
               }
             }
-            for (const eel of st.targets.filter(o => o.kind === 'eel')) {
-              if (Math.hypot(st.hookX - eel.x, st.hookY - eel.y) < 22) {
-                st.hookDir = -1; st.carried = null; st.misses++;
-                AudioEngine.sfx('cancel'); addFx(st, st.hookX, st.hookY, '⚡ ÇARPILDI!', '#f87171');
-                if (st.misses >= st.maxMisses) finishGame(st, false);
-                break;
+            if (st.eelInvuln <= 0) {
+              for (const eel of st.targets.filter(o => o.kind === 'eel')) {
+                if (Math.hypot(st.hookX - eel.x, st.hookY - eel.y) < 22) {
+                  if (st.carried) { st.carried.got = false; st.carried = null; }
+                  st.hookDir = -1; st.misses++; st.eelInvuln = 0.95;
+                  AudioEngine.sfx('cancel'); addFx(st, st.hookX, st.hookY, '⚡ ÇARPILDI!', '#f87171');
+                  if (st.misses >= st.maxMisses) finishGame(st, false);
+                  break;
+                }
               }
             }
             if (st.hookY <= 30 && st.hookDir === -1) {
@@ -44741,6 +44496,11 @@ const LifeskillsV26 = (() => {
           if (st.timer <= 0) finishGame(st, st.score >= 3);
         } else if (id === 'smithing') {
           st.heat = Math.max(15, st.heat - dt * 8);
+          if (st.phase === 0 && st.heat >= 60 && st.heat <= 88) {
+            st.phase = 1; st.ringR = 46;
+            st.status = '🔨 Aşama 2: Altın halka daralınca 🔨 Çekiç İndir! (3 vuruş)';
+            updateDomStatus(st);
+          }
           if (st.phase === 1) {
             st.ringR -= dt * 32;
             if (st.ringR < 8) st.ringR = 46;
@@ -44779,15 +44539,6 @@ const LifeskillsV26 = (() => {
           st.cursor += st.dir * (id === 'haggling' ? 105 : 118) * dt;
           if (st.cursor >= 95) { st.cursor = 95; st.dir = -1; }
           if (st.cursor <= 3)  { st.cursor = 3;  st.dir = 1; }
-        } else if (id === 'bard') {
-          let activeLeft = 0;
-          st.lanes.forEach(n => {
-            if (n.hit || n.miss) return;
-            n.y += 92 * dt;
-            if (n.y > H + 8) { n.miss = true; st.misses++; }
-            else activeLeft++;
-          });
-          if (activeLeft === 0 && !st.done) finishGame(st, st.score >= Math.ceil(st.targetScore * 0.65));
         }
       }
 
@@ -44831,7 +44582,7 @@ const LifeskillsV26 = (() => {
       alchemy: ['#3b0764', '#0f172a'], jewelcraft: ['#0f172a', '#1e3a8a'],
       carpentry: ['#78350f', '#451a03'], tailoring: ['#4c1d95', '#1e1b4b'],
       scribing: ['#713f12', '#451a03'], petcare: ['#064e3b', '#1e3a8a'],
-      bard: ['#1e1b4b', '#09061a'], haggling: ['#422006', '#0f172a'],
+      haggling: ['#422006', '#0f172a'],
       cartography: ['#0c4a6e', '#1e293b']
     };
     const [c1, c2] = bgMap[id] || ['#0f172a', '#1e293b'];
@@ -44899,13 +44650,13 @@ const LifeskillsV26 = (() => {
       ctx.fillStyle = '#334155'; ctx.fillRect(W/2 - 64, H - 36, 128, 14);
       ctx.fillStyle = '#f97316'; ctx.fillRect(W/2 - 42, H - 18, 84, 8);
       const fy = H - 46 - st.panY;
-      if (st.panY >= 24) {
+      if (st.spiceReady && st.panY >= 20) {
         ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(W/2, fy, 26, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.font = '32px sans-serif'; ctx.fillText('🍲', W/2, fy + 10);
       ctx.fillStyle = '#fef08a'; ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(st.panY >= 24 ? '🌶️ ŞİMDİ BAHARAT AT!' : '🍳 Tavayı Hoplat!', W/2, 24);
+      ctx.fillText(st.spiceReady && st.panY >= 20 ? '🌶️ ŞİMDİ BAHARAT AT!' : '🍳 Tavayı Hoplat!', W/2, 24);
     } else if (id === 'alchemy') {
       ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(st.bowlX, H - 22, 34, 0, Math.PI); ctx.fill();
       ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.ellipse(st.bowlX, H - 22, 32, 9, 0, 0, Math.PI * 2); ctx.fill();
@@ -44970,20 +44721,7 @@ const LifeskillsV26 = (() => {
         ctx.font = '26px sans-serif'; ctx.fillText('🍪', W/2 + 64, by);
         if (st.panY >= 24) { ctx.fillStyle = '#4ade80'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('✨ ŞİMDİ YAKALAT!', W/2, 24); }
       }
-    } else if (id === 'bard') {
-      [95, 260, 425].forEach((lx, i) => {
-        ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, H); ctx.stroke();
-        ctx.fillStyle = 'rgba(250,204,21,0.25)'; ctx.beginPath(); ctx.arc(lx, 134, 18, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(String(i + 1), lx, 166);
-      });
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(20, 134); ctx.lineTo(W - 20, 134); ctx.stroke();
-      const icons = ['🎵', '🎶', '✨'];
-      st.lanes.forEach(n => {
-        if (n.hit || n.miss || n.y < -15) return;
-        ctx.font = '24px sans-serif'; ctx.fillText(icons[n.lane], 95 + n.lane * 165, n.y);
-      });
+
     } else if (id === 'haggling') {
       const ang = ((st.cursor - 50) / 50) * 0.45;
       ctx.save(); ctx.translate(W/2, 62); ctx.rotate(ang);
@@ -45057,24 +44795,31 @@ const LifeskillsV26 = (() => {
   function handleKey(k) {
     if (!activeGame || activeGame.done) return false;
     const id = activeGame.skillId;
-    if (id === 'woodcutting' && (k === 'arrowleft' || k === 'a')) { action('left'); return true; }
-    if (id === 'woodcutting' && (k === 'arrowright' || k === 'd')) { action('right'); return true; }
-    if (id === 'bard' && (k === '1' || k === '2' || k === '3')) { action('lane' + (parseInt(k, 10) - 1)); return true; }
+    if (k === 'arrowleft' || k === 'a') {
+      if (id === 'woodcutting') { action('left'); return true; }
+      if (id === 'diving' || id === 'alchemy') { action('moveL'); return true; }
+    }
+    if (k === 'arrowright' || k === 'd') {
+      if (id === 'woodcutting') { action('right'); return true; }
+      if (id === 'diving' || id === 'alchemy') { action('moveR'); return true; }
+    }
     if (k === ' ' || k === 'enter') {
       if (id === 'tailoring') { action('stitch'); return true; }
       if (id === 'haggling') { action('seal'); return true; }
       if (id === 'smithing') { action(activeGame.phase === 0 ? 'bellows' : 'hammer'); return true; }
-      if (id === 'cooking') { action(activeGame.panY >= 24 ? 'spice' : 'toss'); return true; }
+      if (id === 'cooking') { action(activeGame.spiceReady && activeGame.panY >= 20 ? 'spice' : 'toss'); return true; }
       if (id === 'carpentry') { action(activeGame.phase === 0 ? 'saw' : 'nail'); return true; }
       if (id === 'diving') { action('drop'); return true; }
+      if (id === 'farming') { action('pump'); return true; }
+      if (id === 'petcare' && activeGame.phase === 1) { action('treat'); return true; }
     }
     return false;
   }
 
   return {
     SKILL_DEFS, WORKSHOPS, FURNITURE_RECIPES, RAW_MATERIAL_IDS, CRAFTED_GOOD_IDS, SELLABLE_CRAFT_IDS, ensureState, getLevel, grantXp, getCombatBonuses, getTradeBonuses, consumeHaggleDeal,
-    getSkillRankInfo, getSkillValueMult, getItemOwnerSkill, getCraftSellPrice, setMarketFilter, setMarketPage, sellCraftItem, sellAllCrafts, openWorkshop, startWorkshopCraft, openCarpentryWorkshop, startFurnitureCraft,
-    stopActiveLoops, openHub, launch, archTool, archDig, onCanvasTap, action, setSong,
+    getSkillRankInfo, getSkillValueMult, getItemOwnerSkill, getCraftSellPrice, setMarketFilter, setMarketPage, sellCraftItem, sellAllCrafts, openWorkshop, startWorkshopCraft, replayCurrent, openCarpentryWorkshop, startFurnitureCraft,
+    stopActiveLoops, openHub, launch, archTool, archDig, onCanvasTap, action,
     registerWorldNodes, handleKey
   };
 })();
@@ -46108,7 +45853,7 @@ const MMOCharacterV30 = (() => {
       : `🌟 Uzmanlık Seçildi: ${newSpec.icon} ${newSpec.name} (2 Gelişmiş + 2 Yeni Saldırı + 3 Savunma Yeteneği!)`);
     if (window.CoopP2P && CoopP2P.sendMyHeroUpdate) CoopP2P.sendMyHeroUpdate();
     Game.updateTopHud(true);
-    Game.openMainMenu('heroes', 'class');
+    Game.openMainMenu('skills', 'spellbook');
   }
 
   function renderInGameSpecBox(h, idx) {
@@ -48019,22 +47764,30 @@ const SunStoryV50 = (() => {
   function startNewGamePlus() {
     const m = loadMeta();
     const startLv = m.clearCount >= 2 ? 5 : 1;
-    m.ngPlusCycle += 1;
-    saveMeta(m);
+    const nextCycle = (m.ngPlusCycle || 0) + 1;
     Game.closeModal(true);
+
+    const commitCycle = () => {
+      const cur = loadMeta();
+      cur.ngPlusCycle = Math.max((cur.ngPlusCycle || 0) + 1, nextCycle);
+      saveMeta(cur);
+      return cur.ngPlusCycle;
+    };
 
     if (window.MMOCharacterV30) {
       MMOCharacterV30.open({
-        confirmLabel: `🔄 New Game+ #${m.ngPlusCycle} Başlat (Sv.${startLv})`,
+        confirmLabel: `🔄 New Game+ #${nextCycle} Başlat (Sv.${startLv})`,
         onConfirm: (customHero) => {
+          const cycleNow = commitCycle();
           applyStartingLevel(customHero, startLv);
-          Game.startFreshNgPlusRun(customHero, m.ngPlusCycle, startLv);
+          Game.startFreshNgPlusRun(customHero, cycleNow, startLv);
         }
       });
     } else {
+      const cycleNow = commitCycle();
       const fallback = JSON.parse(JSON.stringify(HERO_TEMPLATES.kaan));
       applyStartingLevel(fallback, startLv);
-      Game.startFreshNgPlusRun(fallback, m.ngPlusCycle, startLv);
+      Game.startFreshNgPlusRun(fallback, cycleNow, startLv);
     }
   }
 
@@ -48783,7 +48536,9 @@ const WorldEnemiesV62 = (() => {
 
     const isNight = window.WorldCycle && WorldCycle.isNight();
     const isMetalAmbush = isNight && Math.random() < 0.12;
-    const cnt = (!isMetalAmbush && Math.random() < 0.38 && state.party.length > 1) ? 2 : 1;
+    const heroLv = state.party?.[0]?.lv || 1;
+    const duoChance = state.party.length > 1 ? 0.38 : (heroLv >= 4 ? 0.28 : 0);
+    const cnt = (!isMetalAmbush && Math.random() < duoChance) ? 2 : 1;
     const list = isMetalAmbush ? ['metal_slime'] : [ent.enemyId];
 
     if (!isMetalAmbush && cnt === 2) {
@@ -49698,6 +49453,7 @@ const World3D_N64 = (() => {
   let heroYaw = 0;
   let lastHeroX = null, lastHeroZ = null;
   let dragging = false;
+  let dragPointerId = null;
   let dragLastX = 0;
   let dragMoved = false;
   let lastMapId = '';
@@ -49989,9 +49745,12 @@ const World3D_N64 = (() => {
       canvas.addEventListener('webglcontextlost', (ev) => {
         ev.preventDefault();
         gl = null;
+        webglOk = false;
+        backend = 'canvas2d';
         enabledAttribMask = 0;
         staticKey = '';
         atlasKey = '';
+        spriteCache.clear();
       }, false);
       canvas.addEventListener('webglcontextrestored', () => {
         webglChecked = false;
@@ -51244,25 +51003,28 @@ const World3D_N64 = (() => {
       if (window.BattleEngine && BattleEngine.isActive && BattleEngine.isActive()) return;
       const ov = document.getElementById('modal-overlay');
       if (ov && ov.classList.contains('active')) return;
-      if (ev.target !== canvas) return;
-      dragging = true; dragMoved = false; dragLastX = getDragCoord(ev);
+      if (ev.target !== canvas || dragging) return;
+      dragging = true; dragPointerId = ev.pointerId; dragMoved = false; dragLastX = getDragCoord(ev);
     });
     window.addEventListener('pointermove', (ev) => {
-      if (!dragging) return;
-      if (!window.Game || !Game.is3DView || !Game.is3DView()) { dragging = false; return; }
+      if (!dragging || (dragPointerId !== null && ev.pointerId !== dragPointerId)) return;
+      if (!window.Game || !Game.is3DView || !Game.is3DView()) { dragging = false; dragPointerId = null; return; }
       const cur = getDragCoord(ev);
       const dx = cur - dragLastX;
       dragLastX = cur;
       if (Math.abs(dx) > 3) dragMoved = true;
       targetCamYaw += dx * 0.0075;
     });
-    const endDrag = () => {
+    const endDrag = (ev) => {
       if (!dragging) return;
+      if (ev && ev.pointerId !== undefined && dragPointerId !== null && ev.pointerId !== dragPointerId) return;
       dragging = false;
+      dragPointerId = null;
       if (dragMoved) setTimeout(() => { dragMoved = false; }, 60);
     };
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('blur', () => { dragging = false; dragPointerId = null; dragMoved = false; });
   }
 
   function drawWorldVbo(buf, vertCount, tex) {
@@ -51689,6 +51451,8 @@ const World3D_N64 = (() => {
       lastMapId = mapObj.id;
       camYaw = 0; targetCamYaw = 0; heroYaw = 0;
       lastHeroX = hx; lastHeroZ = hz;
+      for (const v of spriteCache.values()) { if (v && v.tex && gl) gl.deleteTexture(v.tex); }
+      spriteCache.clear();
     }
 
     if (lastHeroX !== null) {
@@ -51737,7 +51501,9 @@ const World3D_N64 = (() => {
 
       const bSig = state.buildings ? Object.keys(state.buildings).filter(k => state.buildings[k]).join(',') : '';
       const gSig = (mapObj.id && window.Game && Game.isGateOpen && Game.isGateOpen(mapObj.id)) ? '1' : '0';
-      const keyNow = `${mapObj.id}|${isNight ? 1 : 0}|${isPastel ? 1 : 0}|${gSig}|${bSig}`;
+      const oSig = state.clearedObstacles ? Object.keys(state.clearedObstacles).filter(k => state.clearedObstacles[k]).length : 0;
+      const swSig = state.switches ? Object.keys(state.switches).filter(k => state.switches[k]).length : 0;
+      const keyNow = `${mapObj.id}|${isNight ? 1 : 0}|${isPastel ? 1 : 0}|${gSig}|${bSig}|${oSig}|${swSig}`;
       if (staticKey !== keyNow) {
         bakeMapGroundCanvas(mapObj, state, isNight);
         uploadTexture(mapGroundTex, mapGroundCanvas, !isPastel);
@@ -51857,6 +51623,7 @@ const World3D_N64 = (() => {
 
   function deactivate() {
     dragging = false;
+    dragPointerId = null;
     dragMoved = false;
     const glCanvas = document.getElementById('main-canvas-3d');
     if (glCanvas) glCanvas.style.display = 'none';
@@ -52456,6 +52223,21 @@ const Game = (() => {
     });
     window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
     window.addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] = false); if (typeof resetJoystickFn === 'function') resetJoystickFn(); });
+    document.addEventListener('visibilitychange', () => {
+      const hidden = !!document.hidden;
+      _bgHidden = hidden;
+      if (window.AudioEngine && AudioEngine.setPaused) AudioEngine.setPaused(hidden);
+      if (hidden) {
+        Object.keys(keys).forEach(k => keys[k] = false);
+        if (typeof resetJoystickFn === 'function') resetJoystickFn();
+        if (running && state && !(window.BattleEngine && BattleEngine.isActive && BattleEngine.isActive())) autoSave(true);
+      } else {
+        lastTime = performance.now();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (running && state && !(window.BattleEngine && BattleEngine.isActive && BattleEngine.isActive())) autoSave(true);
+    });
 
     // Battle target selection handled via hitbox-accurate pointerdown in BattleEngine
 
@@ -52492,11 +52274,7 @@ const Game = (() => {
           try {
             const parsed = JSON.parse(reader.result);
             if (!parsed || !parsed.party || !parsed.mapId) throw new Error('bad');
-            state = sanitizeLoadedState(parsed);
-            closeModal(); applyVisualPrefs();
-            AudioEngine.playTrack(maps[state.mapId]?.music || 'village');
-            updateTopHud(); updateQuestTracker(); updateQuestCompass();
-            toast('📁 .json yedek dosyası başarıyla yüklendi!');
+            applyLoadedState(parsed, !running, '📁 .json yedek dosyası başarıyla yüklendi!');
           } catch (_) { toast('❌ Geçersiz .json kayıt dosyası!'); }
           jIn.value = '';
         };
@@ -53014,7 +52792,8 @@ const Game = (() => {
               }
               return;
             }
-            const cnt = Math.random() < 0.42 && state.party.length > 1 ? 2 : 1;
+            const _duoChance = state.party.length > 1 ? 0.42 : ((state.party[0]?.lv || 1) >= 4 ? 0.30 : 0);
+            const cnt = Math.random() < _duoChance ? 2 : 1;
             const list = [];
             for (let i = 0; i < cnt; i++) list.push(mapObj.encounters[Math.floor(Math.random() * mapObj.encounters.length)]);
             // Auto-Win Weak Enemies QoL (party avg Lv >= enemy Lv + 5)
@@ -53663,7 +53442,7 @@ const Game = (() => {
     else if (npc.role === 'house_rest') { HeroHouseV20.restAtBed(); }
     else if (npc.role === 'house_pets') { HeroHouseV20.petGardenInteract(); }
     else if (npc.role === 'grotto_boss') { GrottoSystem.fightGrottoBoss(npc); }
-    else if (npc.role === 'class_master') { openMainMenu('heroes', 'class'); }
+    else if (npc.role === 'class_master') { openMainMenu('skills', 'spellbook'); }
     else if (npc.role === 'bard') { BardSystem.openModal(); }
     else if (npc.role === 'airship_hangar') { AirshipHangar.openModal(); }
     else if (npc.role === 'spell_craft') { SpellCraftSystem.openModal(); }
@@ -54206,7 +53985,7 @@ const Game = (() => {
             <button class="jrpg-btn primary v4-btn-xs" onclick="Game.restockEssentials()">🛒 Eksikleri Tamamla</button>
             <button class="jrpg-btn success v4-btn-xs" title="İksir, Büyük İksir, Eter ve Panzehir stoklarını tamamlar" onclick="Game.restockToTen()">🧪 10'a Tamamla</button>
             <button class="jrpg-btn success v4-btn-xs" ${surp.totalQty>0?'':'disabled'} onclick="Game.sellSurplusLoot()">♻️ Fazla Ganimet (+${surp.totalG}G)</button>
-            <button class="jrpg-btn cyan v4-btn-xs" onclick="Game.openMainMenu('bag','forge')">⚒️ Demirci</button>
+            <button class="jrpg-btn cyan v4-btn-xs" onclick="Game.openMainMenu('bag', 'all')">⚒️ Demirci</button>
             <button class="jrpg-btn primary v4-btn-xs" onclick="LifeskillsV26.openHub('market')">🪑 Zanaat Sat</button>
           </div>
         </div>
@@ -54394,12 +54173,61 @@ const Game = (() => {
     });
   }
 
-  const GAME_VERSION = 'v6.15.2';
+  const GAME_VERSION = 'v6.16.3';
   const CREATOR_NAME = 'Muhammed (JANİSSARY) ORAK';
 
   function renderPatchNotesHtml() {
     return `
       <div class="card-box patch-card latest">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0">🧊🔋 Sürüm v6.16.3 — Paket 4: 3D Motor, Kayıt/NG+, Pil &amp; Denge Finali</h3>
+          <span class="badge ready">YENİ</span>
+        </div>
+        <ul class="patch-list">
+          <li><strong>🧊 64-Bit 3D Motor Güvenilirliği:</strong> Çoklu dokunmada kamera sürükleme ile joystick çakışmasını önleyen <code>pointerId</code> izolasyonu eklendi; GPU bağlam kaybında (<code>webglcontextlost</code>) güvenli yazılım 3D yedeğine otomatik geçiş sağlandı; kırılan kaya ve basılan şalterler 3D sahnede anında yenilenir, harita geçişinde eski sprite dokuları VRAM'den temizlenir.</li>
+          <li><strong>🔋 Arka Plan Pil, Ses &amp; Acil Oto-Kayıt:</strong> Uygulama arka plana alındığında oyun döngüsü ve ses motoru temizce duraklatılır, takılı tuş/joystick sıfırlanır ve otomatik kayıt alınır; geri dönüldüğünde müzik patlamasız devam eder.</li>
+          <li><strong>💾 Birleşik Kayıt Yükleme &amp; NG+ Onarımı:</strong> Slot, Oto-Kayıt ve <code>.json</code> yedek yüklemeleri tek ortak akışta birleştirilip <code>NaN</code> stat ve harita sınırı koruması eklendi; <strong>New Game+</strong> döngü sayacının karakter oluşturma iptal edilince boşa artması düzeltildi.</li>
+          <li><strong>🌌 Denge &amp; Co-op Aktivite Düzeltmeleri:</strong> Deneyim Ağacı (<strong>Kaşif Bereketi / Altın Suikastçı</strong>) ve <strong>Korsan Bereketi</strong> koruyucu kutsamasının Altın/EXP bonusları zafer ekranına bağlandı; <strong>Oto-Kuşan</strong> <code>chronomancer</code>, <code>ranger</code> ve <code>samurai</code> sınıflarını eksiksiz tanır; Co-op Kart Düellosu bahis kesintisi ve Canlı Takas aktif pet/altın kaydı onarıldı.</li>
+        </ul>
+      </div>
+      <div class="card-box patch-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0">🧹📋 Sürüm v6.16.2 — Paket 3: Kalıntı Temizliği, Menü &amp; Veri Bütünlüğü</h3>
+          <span class="badge ready">YENİ</span>
+        </div>
+        <ul class="patch-list">
+          <li><strong>📋 İsim Değiştirme Boş Menü Hatası &amp; 28 Eski Yönlendirme Onarıldı:</strong> <code>openMainMenu()</code> içine evrensel alt-sekme doğrulaması eklendi; isim değiştirdikten sonra veya tüm eski kısayollardan geçersiz/boş menü açılması imkânsız hâle getirildi.</li>
+          <li><strong>⚔️ Tek Kahraman Dengesi &amp; Raporlar:</strong> Boss/Kule zaferlerinde <strong>📊 Performans Raporu</strong> artık tek kişilik oyunda da açılır; Sv.4+ itibarıyla 2'li düşman grupları çıkarak alan (AoE) yeteneklerini verimli kılar; <strong>⚡ Oto-Kuşan</strong> tüm 12 MMORPG sınıfına (Büyücü/Şifacı/Çevik/Savaşçı) göre stat seçer.</li>
+          <li><strong>🧭 Keşif Seferleri &amp; Eski 4-Kahraman Temizliği:</strong> Keşif Seferleri artık ölü yedek parti yerine yakaladığın <strong>Petlerden</strong> ekip kurar; ölü 4-kahraman kalıntıları (<code>SubJob</code>, <code>Gambit</code>, <code>SkitBond</code>, <code>SplitParty.switchTeam</code>, <code>toggleRow</code>/<code>swapPartyOrder</code>) güvenli şekilde temizlendi.</li>
+          <li><strong>🎯 Avcı Panosu Veri Bütünlüğü:</strong> <code>shiny_bait_pack</code> <code>ITEMS</code> tanımına eklendi; <strong>Zırhlı Kristal Golem Avı</strong> artık açıklamasında yazdığı gibi eksiksiz <strong>2x Anka Tüyü</strong> verir.</li>
+        </ul>
+      </div>
+      <div class="card-box patch-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0">🌿⚒️ Sürüm v6.16.1 — Paket 2: Yaşam Becerileri Tam Onarım</h3>
+          <span class="badge ready">YENİ</span>
+        </div>
+        <ul class="patch-list">
+          <li><strong>🤿🍳🔨 Mini-Oyun Hataları Düzeltildi:</strong> Dalgıçlıkta yılanbalığı çarpınca düşen sandık artık deniz tabanına geri döner (kazanılmaz durum bitti) ve kısa koruma süresi eklendi; Şef Aşçılıkta dokunma/baharat eşiği eşitlendi; Demircilikte ocak 88° üstüne çıkıp soğurken 2. aşamaya otomatik geçer.</li>
+          <li><strong>🔄 Atölye Tekrar Oyna &amp; Klavye:</strong> Atölyede <strong>Tekrar Oyna</strong> seçili tarifle doğrudan devam eder (malzeme biterse atölyeye döner); Dalgıçlık/Simya ok tuşları ve Çiftçilik/Pet Bakımı Space/Enter desteği eklendi.</li>
+          <li><strong>🌾 Köy Tarlası Hasat Ödülleri:</strong> Tekil hasat ve <em>Hazırları Topla</em> artık +25 Çiftçilik XP ile Buğday, Pamuk (Sv.3+) ve Trüf Mantarı (Sv.6+) kazandırır.</li>
+          <li><strong>💰 Çalışmayan Tüm Sv.5/10/15 Satış Bonusları &amp; Eksik Tarif:</strong> Tüm zanaat atölyelerinin Sv.5/10/15 kâr bonusları ve Pazarlık Sv.10 (+%10 tüm zanaat) aktif edildi; Büyü Yazıcılığına <strong>Kutsal Yenilenme Parşömeni</strong> tarifi eklendi; Zanaat Pazarında İşlenmiş ve Ham sütunları bağımsız sayfalandı; Çanta Malzeme filtresi tüm zanaat ürünlerini gösterir.</li>
+          <li><strong>🧹 Ölü Kalıntı Temizliği:</strong> Silinmiş <code>bard</code> becerisinin ~120 satırlık ölü kodu ve kullanılmayan durum alanları temizlendi.</li>
+        </ul>
+      </div>
+      <div class="card-box patch-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0">🤝⚔️ Sürüm v6.16.0 — Paket 1: Co-op &amp; Savaş Güvenilirliği</h3>
+          <span class="badge ready">YENİ</span>
+        </div>
+        <ul class="patch-list">
+          <li><strong>🚪 Savaştan Sonra Misafir Takılı Kalma Hatası Kökten Çözüldü:</strong> <code>battle_end</code> paketi devasa dünya yamasından ayrılıp tek parçalık hafif pakete indirildi, <code>battle_end_ack</code> onaylı 3'lü tekrar gönderim eklendi ve Kurucu dışarıdaysa Misafiri otomatik çıkaran <code>pos</code> bekçisi + acil <strong>🚪 Çık / Senkron Çıkış</strong> butonu eklendi.</li>
+          <li><strong>🎒 Co-op Kişisel Çanta &amp; Kahraman Koruması:</strong> Ortak savaşta Misafirin çantasının Kurucu envanteriyle ezilmesi kaldırıldı; herkes kendi iksir/küresini kullanır, yeniden bağlanmada Misafir kahraman verisi korunur ve çifte altın ödülü engellenir.</li>
+          <li><strong>🗺️ Özgür Gezi Boss Tetiklemesi:</strong> Misafir başka haritadayken başlattığı Boss savaşları artık doğru haritada eşleştirilip zafer sonrası ödül ve dünya ilerlemesini anında işler.</li>
+          <li><strong>🛡️ Savaş Yenilgisi &amp; Zamanlayıcı Temizliği:</strong> Kule/Arena/Co-op modlarında yenilgi penceresinin üst üste binmesi giderildi; Co-op oda/relay zamanlayıcı sızıntıları ve eski parça tamponları temizlendi.</li>
+        </ul>
+      </div>
+      <div class="card-box patch-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <h3 style="margin:0">🕹️🛠️ Sürüm v6.15.2 — Joystick &amp; Tam Hata Tarama Düzeltmeleri</h3>
           <span class="badge ready">YENİ</span>
@@ -55461,15 +55289,19 @@ const Game = (() => {
       quests: ['journal', 'all'], bestiary: ['journal', 'all'], ach: ['journal', 'all'],
       save: ['system', 'all']
     };
-    if (catOrLegacy === 'heroes' && (sub === 'equip' || sub === 'runes')) sub = 'status';
-    if (catOrLegacy === 'heroes' && (sub === 'class' || sub === 'spells')) { catOrLegacy = 'skills'; sub = 'spellbook'; }
+    if (catOrLegacy === 'heroes' && ['party', 'equip', 'runes'].includes(sub)) sub = 'status';
+    if (catOrLegacy === 'heroes' && ['class', 'spells'].includes(sub)) { catOrLegacy = 'skills'; sub = 'spellbook'; }
 
     if (legacyMap[catOrLegacy] && !sub) {
       activeMenuCat = legacyMap[catOrLegacy][0];
       activeMenuSub = legacyMap[catOrLegacy][1];
     } else if (MENU_SCHEMA[catOrLegacy]) {
       activeMenuCat = catOrLegacy;
-      activeMenuSub = sub || MENU_SCHEMA[catOrLegacy].subs[0][0];
+      const validSubs = MENU_SCHEMA[catOrLegacy].subs.map(s => s[0]);
+      activeMenuSub = (sub && validSubs.includes(sub)) ? sub : validSubs[0];
+    } else {
+      activeMenuCat = 'heroes';
+      activeMenuSub = 'status';
     }
 
     const catObj = MENU_SCHEMA[activeMenuCat];
@@ -55794,6 +55626,7 @@ const Game = (() => {
         const it = ITEMS[k];
         if (itemFilter !== 'all') {
           if (itemFilter === 'special') { if (!['special', 'seed', 'field'].includes(it.type)) return false; }
+          else if (itemFilter === 'material') { if (!['material', 'ls_raw', 'craft_goods'].includes(it.type)) return false; }
           else if (it.type !== itemFilter) return false;
         }
         if (q && !(it.name.toLowerCase().includes(q) || (it.desc || '').toLowerCase().includes(q))) return false;
@@ -56681,7 +56514,27 @@ const Game = (() => {
     });
     ['party','ownedEquip','summons','pets','cards'].forEach(k => { if (!Array.isArray(out[k])) out[k] = def[k]; });
     if (!out.party.length) out.party = def.party;
+    if (!Number.isFinite(Number(out.gold)) || out.gold < 0) out.gold = def.gold;
+    out.gold = Math.round(Number(out.gold));
+    out.party.forEach(h => {
+      if (!h) return;
+      h.lv = Math.max(1, Math.round(Number(h.lv) || 1));
+      h.maxHp = Math.max(40, Math.round(Number(h.maxHp) || 100));
+      h.hp = Math.max(0, Math.min(h.maxHp, Math.round(Number.isFinite(Number(h.hp)) ? Number(h.hp) : h.maxHp)));
+      h.maxMp = Math.max(15, Math.round(Number(h.maxMp) || 25));
+      h.mp = Math.max(0, Math.min(h.maxMp, Math.round(Number.isFinite(Number(h.mp)) ? Number(h.mp) : h.maxMp)));
+      h.exp = Math.max(0, Math.round(Number(h.exp) || 0));
+      h.nextExp = Math.max(30, Math.round(Number(h.nextExp) || 100));
+      h.sp = Math.max(0, Math.round(Number(h.sp) || 0));
+    });
     if (!maps[out.mapId]) { out.mapId = 'village'; out.px = 14 * TILE + 16; out.py = 11 * TILE + 16; }
+    else {
+      const mObj = maps[out.mapId];
+      const maxX = Math.max(TILE, (mObj.w || 20) * TILE - 16);
+      const maxY = Math.max(TILE, (mObj.h || 15) * TILE - 16);
+      if (!Number.isFinite(Number(out.px)) || out.px < 16 || out.px > maxX) out.px = Math.round(maxX * 0.5);
+      if (!Number.isFinite(Number(out.py)) || out.py < 16 || out.py > maxY) out.py = Math.round(maxY * 0.5);
+    }
     if (out.party.length > 1) {
       out.party.slice(1).forEach(npcH => {
         if (npcH.weapon && !out.ownedEquip.includes(npcH.weapon)) out.ownedEquip.push(npcH.weapon);
@@ -56695,23 +56548,31 @@ const Game = (() => {
     return out;
   }
 
-  function loadAutoSave(fromTitle = false) {
-    const raw = SafeStorage.get('ke_mod_autosave');
-    if (!raw) return;
+  function applyLoadedState(rawObj, fromTitle = false, msg = '📂 Kayıt yüklendi!') {
     AudioEngine.ensure();
-    try { state = sanitizeLoadedState(JSON.parse(raw)); }
-    catch (_) { toast('⚠️ Oto-Kayıt dosyası okunamadı!'); return; }
+    state = sanitizeLoadedState(rawObj);
     if (fromTitle) { running = true; document.getElementById('title-screen').style.display = 'none'; enterDesktopFullHD(); }
-    closeModal();
-    applyJoySize();
+    closeModal(true);
     if (window.GrottoSystem) GrottoSystem.restoreIfNeeded();
     if (!maps[state.mapId]) { state.mapId = 'village'; state.px = 14 * TILE + 16; state.py = 11 * TILE + 16; }
+    applyVisualPrefs();
+    applyJoySize();
     if (window.Renderer && Renderer.invalidateMapCache) Renderer.invalidateMapCache();
     if (window.VisualFX) VisualFX.invalidateTerrainCache();
     if (window.World3D_N64) { World3D_N64.resetCamera(); World3D_N64.invalidateCache(); }
-    AudioEngine.playTrack(maps[state.mapId].music);
+    if (window.WorldEnemiesV62 && WorldEnemiesV62.onEnterMap) WorldEnemiesV62.onEnterMap(maps[state.mapId], state);
+    AudioEngine.playTrack(maps[state.mapId]?.music || 'village');
     updateTopHud(true); updateQuestTracker(); updateQuestCompass();
-    toast('⚡ Oto-Kayıt başarıyla yüklendi!');
+    if (msg) toast(msg);
+  }
+
+  function loadAutoSave(fromTitle = false) {
+    const raw = SafeStorage.get('ke_mod_autosave');
+    if (!raw) return;
+    let parsed = null;
+    try { parsed = JSON.parse(raw); }
+    catch (_) { toast('⚠️ Oto-Kayıt dosyası okunamadı!'); return; }
+    applyLoadedState(parsed, fromTitle, '⚡ Oto-Kayıt başarıyla yüklendi!');
   }
 
   function startFreshNgPlusRun(customHero, cycleNum, startLv) {
@@ -56871,7 +56732,7 @@ const Game = (() => {
   function commitSaveSlot(slot) {
     if (!safeSetItem('ke_mod_slot_' + slot, JSON.stringify(state))) return;
     AudioEngine.sfx('confirm'); toast(`💾 Slot ${slot} kaydedildi!`);
-    updateTitleContinueBtn(); openMainMenu('system', 'save');
+    updateTitleContinueBtn(); openMainMenu('system', 'all');
   }
 
   function saveSlot(slot) {
@@ -56895,7 +56756,7 @@ const Game = (() => {
         if (!safeSetItem('ke_mod_slot_' + slot, JSON.stringify(data))) return;
         AudioEngine.sfx('confirm');
         toast(`📝 Slot ${slot} notu güncellendi!`);
-        openMainMenu('system', 'save');
+        openMainMenu('system', 'all');
       }, { maxLength: 48, placeholder: 'Kısa not...' });
     } catch (_) {}
   }
@@ -56903,18 +56764,10 @@ const Game = (() => {
   function loadSlot(slot) {
     const raw = SafeStorage.get('ke_mod_slot_' + slot);
     if (!raw) return;
-    try { state = sanitizeLoadedState(JSON.parse(raw)); }
+    let parsed = null;
+    try { parsed = JSON.parse(raw); }
     catch (_) { toast(`⚠️ Slot ${slot} okunamadı!`); return; }
-    closeModal();
-    applyJoySize();
-    if (window.GrottoSystem) GrottoSystem.restoreIfNeeded();
-    if (!maps[state.mapId]) { state.mapId = 'village'; state.px = 14 * TILE + 16; state.py = 11 * TILE + 16; }
-    if (window.Renderer && Renderer.invalidateMapCache) Renderer.invalidateMapCache();
-    if (window.VisualFX) VisualFX.invalidateTerrainCache();
-    if (window.World3D_N64) { World3D_N64.resetCamera(); World3D_N64.invalidateCache(); }
-    AudioEngine.playTrack(maps[state.mapId].music);
-    updateTopHud(true); updateQuestTracker(); updateQuestCompass();
-    toast(`📂 Slot ${slot} yüklendi!`);
+    applyLoadedState(parsed, !running, `📂 Slot ${slot} yüklendi!`);
   }
 
   function launchHostFromTitle(sourceId = 'new') {
@@ -57130,24 +56983,46 @@ const Game = (() => {
     }
   }
 
+  function findBossNpcById(bossNpcId, preferredMapId = null) {
+    if (!bossNpcId) return null;
+    const prefMap = preferredMapId && maps[preferredMapId];
+    if (prefMap && prefMap.npcs) {
+      const hit = prefMap.npcs.find(n => n.id === bossNpcId);
+      if (hit) return hit;
+    }
+    const curMap = maps[state.mapId];
+    if (curMap && curMap.npcs) {
+      const hit = curMap.npcs.find(n => n.id === bossNpcId);
+      if (hit) return hit;
+    }
+    for (const m of Object.values(maps)) {
+      if (m && m.npcs) {
+        const hit = m.npcs.find(n => n.id === bossNpcId);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }
+
   function handleGuestBattleRequest(req) {
     if (!req || !Array.isArray(req.enemyIds) || !req.enemyIds.length) return;
-    const mapObj = maps[state.mapId];
-    const bossNpc = (req.bossNpcId && mapObj && mapObj.npcs) ? mapObj.npcs.find(n => n.id === req.bossNpcId) : null;
+    const bossNpc = findBossNpcById(req.bossNpcId, req.mapId);
     BattleEngine.start(req.enemyIds, {
       type: req.bType || (bossNpc ? 'boss' : 'normal'),
       roomRule: req.roomRule || null,
       forceCoop: true,
       onEnd: (won) => {
-        if (won && bossNpc) onBossDefeated(bossNpc);
+        if (won && bossNpc) {
+          onBossDefeated(bossNpc);
+          if (window.CoopP2P && CoopP2P.broadcastWorldSync) CoopP2P.broadcastWorldSync(true);
+        }
       }
     });
   }
 
   function launchGuestFallbackBattle(msg) {
     if (!msg || !Array.isArray(msg.enemyIds) || !msg.enemyIds.length) return;
-    const mapObj = maps[state.mapId];
-    const bossNpc = (msg.bossNpcId && mapObj && mapObj.npcs) ? mapObj.npcs.find(n => n.id === msg.bossNpcId) : null;
+    const bossNpc = findBossNpcById(msg.bossNpcId, msg.mapId);
     BattleEngine.start(msg.enemyIds, {
       type: msg.bType || (bossNpc ? 'boss' : 'normal'),
       roomRule: msg.roomRule || null,
@@ -57179,7 +57054,7 @@ const Game = (() => {
       state.pinnedQuestId = (state.pinnedQuestId === qid) ? null : qid;
       AudioEngine.sfx('confirm'); updateQuestTracker(); updateQuestCompass();
       toast(state.pinnedQuestId ? '📌 Görev pusulaya sabitlendi!' : '📌 Sabitleme kaldırıldı.');
-      openMainMenu('journal', 'quests');
+      openMainMenu('journal', 'all');
     },
     mmoSelect: (key, val) => { mmoUi[key] = val; AudioEngine.sfx('menu'); openMainMenu(activeMenuCat, activeMenuSub); },
     mmoPage: (key, delta) => { mmoUi[key] = Math.max(0, (mmoUi[key] || 0) + delta); AudioEngine.sfx('menu'); openMainMenu(activeMenuCat, activeMenuSub); },
@@ -57189,14 +57064,14 @@ const Game = (() => {
     toggleLockEquip: (eid) => {
       if (!state.lockedEquip) state.lockedEquip = {};
       state.lockedEquip[eid] = !state.lockedEquip[eid];
-      AudioEngine.sfx('menu'); openMainMenu('heroes', 'equip');
+      AudioEngine.sfx('menu'); openMainMenu('heroes', 'status');
     },
     togglePref: (key) => {
       if (key === 'autoWinWeak') state.autoWinWeak = (state.autoWinWeak === false);
       else state[key] = !state[key];
-      AudioEngine.sfx('confirm'); applyVisualPrefs(); openMainMenu('system', 'prefs');
+      AudioEngine.sfx('confirm'); applyVisualPrefs(); openMainMenu('system', 'all');
     },
-    setJoyOpacity: (val) => { state.joyOpacity = val; applyVisualPrefs(); AudioEngine.sfx('menu'); openMainMenu('system', 'prefs'); },
+    setJoyOpacity: (val) => { state.joyOpacity = val; applyVisualPrefs(); AudioEngine.sfx('menu'); openMainMenu('system', 'all'); },
     exportJsonBackup: () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -57214,7 +57089,7 @@ const Game = (() => {
       if ((state.inventory.potion || 0) <= 0) return;
       state.inventory.potion--;
       const h = state.party[idx]; h.hp = Math.min(h.maxHp, h.hp + 65);
-      AudioEngine.sfx('heal'); updateTopHud(); openMainMenu('party');
+      AudioEngine.sfx('heal'); updateTopHud(); openMainMenu('heroes', 'status');
     },
     useFieldItem: (itemId, idx = 0) => {
       const it = ITEMS[itemId];
@@ -57238,12 +57113,13 @@ const Game = (() => {
     chooseJob: (idx, jobId) => ClassSystem.promote(idx, jobId),
     equipItem: (idx, eid) => {
       const eq = EQUIPMENT[eid]; if (!eq) return;
-      state.party[idx][eq.slot] = eid; AudioEngine.sfx('confirm'); openMainMenu('equip');
+      state.party[idx][eq.slot] = eid; AudioEngine.sfx('confirm'); openMainMenu('heroes', 'status');
     },
     autoEquipHero: (idx, silent = false) => {
       const h = state.party[idx]; if (!h) return;
-      const isCaster = h.id === 'elif' || h.id === 'arda';
-      const isSpeed = h.id === 'deniz' || h.id === 'vael';
+      const cid = h.classId || h.id;
+      const isCaster = ['elif', 'arda', 'warlock', 'druid', 'shaman', 'bard', 'chronomancer'].includes(cid);
+      const isSpeed = ['deniz', 'ranger', 'monk', 'samurai', 'vael'].includes(cid);
       const score = (eq) => {
         if (!eq) return -999;
         if (isCaster) return (eq.mag || 0) * 3.0 + (eq.def || 0) * 1.1 + (eq.spd || 0) * 1.0 + (eq.atk || 0) * 0.4;
@@ -57272,7 +57148,7 @@ const Game = (() => {
       if (!silent) {
         AudioEngine.sfx(changed ? 'levelup' : 'menu');
         toast(changed ? `⚡ ${h.name} için en güçlü ${changed} ekipman kuşandı!` : `✅ ${h.name} zaten en iyi ekipmanlara sahip.`);
-        openMainMenu('heroes', 'equip');
+        openMainMenu('heroes', 'status');
       }
       return changed;
     },
@@ -57281,7 +57157,7 @@ const Game = (() => {
       state.party.forEach((_, i) => { total += api.autoEquipHero(i, true) || 0; });
       AudioEngine.sfx(total ? 'levelup' : 'menu');
       toast(total ? `🌟 Tüm parti için en güçlü ${total} parça ekipman kuşandı!` : '✅ Tüm parti zaten en iyi donanıma sahip.');
-      openMainMenu('heroes', 'equip');
+      openMainMenu('heroes', 'status');
     },
     setItemFilter: (f) => { itemFilter = f; mmoUi.bagPage = 0; mmoUi.bagItemId = null; AudioEngine.sfx('menu'); openMainMenu('bag'); },
     setItemSearch: (val) => {
@@ -57291,20 +57167,20 @@ const Game = (() => {
       const inp = document.getElementById('item-search-input');
       if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     },
-    setForgeHeroFilter: (f) => { forgeHeroFilter = f; AudioEngine.sfx('menu'); openMainMenu('bag', 'forge'); },
+    setForgeHeroFilter: (f) => { forgeHeroFilter = f; AudioEngine.sfx('menu'); openMainMenu('bag', 'all'); },
     setForgeSearch: (val) => {
       forgeSearch = val || '';
-      openMainMenu('bag', 'forge');
+      openMainMenu('bag', 'all');
     },
-    setBestiaryFilter: (f) => { bestiaryFilter = f; AudioEngine.sfx('menu'); openMainMenu('journal', 'bestiary'); },
+    setBestiaryFilter: (f) => { bestiaryFilter = f; AudioEngine.sfx('menu'); openMainMenu('journal', 'all'); },
     setBestiarySearch: (val) => {
       bestiarySearch = val || '';
-      openMainMenu('journal', 'bestiary');
+      openMainMenu('journal', 'all');
     },
     toggleTypewriter: () => {
       state.typewriter = (state.typewriter === false);
       AudioEngine.sfx('menu');
-      openMainMenu('system', 'prefs');
+      openMainMenu('system', 'all');
     },
     upgradeWeapon: (idx) => {
       const h = state.party[idx];
@@ -57315,7 +57191,7 @@ const Game = (() => {
       state.gold -= cost; state.inventory[needMat]--; h.weaponPlus = nextW;
       AudioEngine.sfx('levelup');
       toast(`⚒️ ${h.name} silahı +${nextW} seviyesine yükseltildi!`);
-      updateTopHud(); openMainMenu('forge');
+      updateTopHud(); openMainMenu('bag', 'all');
     },
     craftRecipe: (rid) => {
       const r = CRAFT_RECIPES.find(x => x.id === rid);
@@ -57328,11 +57204,11 @@ const Game = (() => {
       if (r.outEquip && !state.ownedEquip.includes(r.outEquip)) state.ownedEquip.push(r.outEquip);
       if (r.outRune) RuneSystem.addRune(r.outRune, 1);
       AudioEngine.sfx('levelup'); toast(`⚗️ ${r.name} üretildi!`);
-      updateTopHud(); openMainMenu('forge');
+      updateTopHud(); openMainMenu('bag', 'all');
     },
-    toggleMinimap: () => { state.showMinimap = !state.showMinimap; openMainMenu('system', 'prefs'); },
-    toggleScreenShake: () => { state.screenShake = (state.screenShake === false); openMainMenu('system', 'prefs'); },
-    setJoySize: (sz) => { state.joySize = sz; applyJoySize(); openMainMenu('system', 'prefs'); },
+    toggleMinimap: () => { state.showMinimap = !state.showMinimap; openMainMenu('system', 'all'); },
+    toggleScreenShake: () => { state.screenShake = (state.screenShake === false); openMainMenu('system', 'all'); },
+    setJoySize: (sz) => { state.joySize = sz; applyJoySize(); openMainMenu('system', 'all'); },
     toggleControls: () => {
       if (isDesktopPointer()) {
         state.desktopTouchOverride = !state.desktopTouchOverride;
@@ -57341,7 +57217,7 @@ const Game = (() => {
         state.showControls = !state.showControls;
       }
       applyVisualPrefs();
-      openMainMenu('system', 'prefs');
+      openMainMenu('system', 'all');
     },
     cycleWorldZoom: (fromPrefs = false) => {
       const order = ['auto', 1.5, 2, 1];
@@ -57353,13 +57229,13 @@ const Game = (() => {
       toast(`🔍 Harita Yakınlaştırma: ${lbl}`);
       const qz = document.getElementById('qd-zoom-btn');
       if (qz) qz.textContent = `🔍 Kamera: ${next === 'auto' ? 'Oto' : next + 'x'}`;
-      if (fromPrefs) openMainMenu('system', 'prefs');
+      if (fromPrefs) openMainMenu('system', 'all');
     },
     toggleAutoFullscreen: () => {
       state.autoFullscreen = state.autoFullscreen === false;
       AudioEngine.sfx('menu');
       toast(`🖥️ PC Otomatik Tam Ekran: ${state.autoFullscreen ? 'AÇIK' : 'KAPALI'}`);
-      openMainMenu('system', 'prefs');
+      openMainMenu('system', 'all');
     },
     openConfirmModal, resolveConfirmModal, openPromptModal, resolvePromptModal, copyPromptModalText,
     exportSaveCode: () => {
